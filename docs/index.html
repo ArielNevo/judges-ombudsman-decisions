@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מאגר תמציות החלטות – נציבות תלונות הציבור על שופטים</title>
+<meta name="description" content="חיפוש מתקדם בכל תמציות ההחלטות שפרסמה נציבות תלונות הציבור על שופטים: חיפוש בטקסט המלא, סינון לפי ערכאה, שנה, תוצאה וסוגיה, החלטות דומות ומפת נושאים.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d3557'/><path d='M16 6v20M9 11h14M9 11l-3 7h6zM23 11l-3 7h6z' stroke='%23f1c40f' stroke-width='2' fill='none'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">דלג לתוכן</a>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <h1>מאגר תמציות החלטות</h1>
+      <p>נציבות תלונות הציבור על שופטים · <span id="count-all">553</span> החלטות · מאגר לא רשמי עם חיפוש בטקסט המלא</p>
+    </div>
+    <nav class="tabs" aria-label="תצוגות">
+      <button data-view="search" class="on">חיפוש</button>
+      <button data-view="topics">נושאים</button>
+      <button data-view="graph">מפת קשרים</button>
+      <button data-view="about">אודות ועזרה</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <!-- SEARCH -->
+  <section id="view-search" class="view">
+    <form id="qform" class="qbox" role="search" autocomplete="off">
+      <label for="q" class="sr">חיפוש</label>
+      <input id="q" type="search" placeholder='לדוגמה: עיכוב במתן פסק דין   ·   "פרוטוקול הדיון"   ·   דיין -שרעי   ·   הקלט*' autofocus>
+      <button type="submit" class="btn primary">חיפוש</button>
+    </form>
+    <div class="opts">
+      <label><input type="checkbox" id="opt-prefix" checked> התאמת תחיליות (ו/ה/ב/ל/מ/ש/כ)</label>
+      <label><input type="checkbox" id="opt-fuzzy"> סבילות לשגיאות הקלדה</label>
+      <label>חיפוש ב:
+        <select id="opt-field">
+          <option value="all">כל הטקסט</option>
+          <option value="title">כותרת בלבד</option>
+          <option value="head">כותרת ותקציר</option>
+        </select>
+      </label>
+      <label>מיון:
+        <select id="opt-sort">
+          <option value="rel">רלוונטיות</option>
+          <option value="new">מהחדש לישן</option>
+          <option value="old">מהישן לחדש</option>
+        </select>
+      </label>
+      <button type="button" id="syntax-btn" class="link">תחביר חיפוש</button>
+      <span id="index-status" class="muted" aria-live="polite">טוען טקסט מלא…</span>
+    </div>
+    <div id="syntax" class="syntax" hidden>
+      <b>תחביר:</b>
+      מילים רגילות = כל המילים חייבות להופיע ·
+      <code>"צירוף מדויק"</code> ·
+      <code>מילה1 OR מילה2</code> (או <code>|</code>) ·
+      <code>-מילה</code> או <code>NOT מילה</code> להחרגה ·
+      <code>הקלט*</code> לכל המילים שמתחילות ב… ·
+      <code>כותרת:מילה</code> לחיפוש בכותרת בלבד ·
+      <code>#588-26</code> מעבר ישיר להחלטה לפי מזהה
+    </div>
+
+    <div class="layout">
+      <aside class="filters" aria-label="סינון">
+        <div class="fhead"><h2>סינון</h2><button id="clear" class="link" type="button">ניקוי</button></div>
+        <fieldset><legend>שנה</legend>
+          <div class="years">
+            <label>מ־<select id="y-from"></select></label>
+            <label>עד <select id="y-to"></select></label>
+          </div>
+          <div id="year-hist" class="hist" aria-hidden="true"></div>
+        </fieldset>
+        <fieldset><legend>ערכאה</legend><div id="f-court" class="facet"></div></fieldset>
+        <fieldset><legend>תוצאה <span class="muted small">(זיהוי אוטומטי)</span></legend><div id="f-outcome" class="facet"></div></fieldset>
+        <fieldset><legend>סוגיה</legend><div id="f-issue" class="facet scroll"></div></fieldset>
+        <fieldset><legend>נושא (אשכול)</legend><div id="f-topic" class="facet scroll"></div></fieldset>
+        <fieldset><legend>חקיקה מצוטטת</legend><div id="f-law" class="facet scroll"></div></fieldset>
+        <fieldset><legend>נציב</legend><div id="f-comm" class="facet"></div></fieldset>
+      </aside>
+      <section class="results" aria-live="polite">
+        <div class="rhead">
+          <div id="rcount"></div>
+          <div class="rtools">
+            <button id="export" class="link" type="button">ייצוא התוצאות ל־CSV</button>
+            <a class="link" href="data/decisions.csv" download>הורדת כל המטא־דאטה</a>
+          </div>
+        </div>
+        <div id="active" class="active"></div>
+        <ol id="list" class="list"></ol>
+        <button id="more" class="btn" type="button" hidden>עוד תוצאות</button>
+      </section>
+    </div>
+  </section>
+
+  <!-- TOPICS -->
+  <section id="view-topics" class="view" hidden>
+    <h2>נושאים</h2>
+    <p class="lead">ההחלטות קובצו לאשכולות נושא לפי דמיון סמנטי (embeddings של מודל multilingual-e5 וזיהוי קהילות Louvain בגרף הדמיון). שם כל אשכול נגזר ממילים שמאפיינות אותו. לחיצה על אשכול מסננת את רשימת ההחלטות.</p>
+    <div id="topics" class="cards"></div>
+  </section>
+
+  <!-- GRAPH -->
+  <section id="view-graph" class="view" hidden>
+    <h2>מפת קשרים</h2>
+    <p class="lead">כל נקודה היא החלטה; החלטות דומות בתוכן קרובות זו לזו וקווים מחברים החלטות דומות מאוד. הצבע מסמן את אשכול הנושא. התוצאות של החיפוש הנוכחי מודגשות. ריחוף מציג כותרת, לחיצה פותחת את ההחלטה.</p>
+    <div class="graph-box">
+      <canvas id="graph" aria-label="מפת קשרים בין ההחלטות"></canvas>
+      <div id="gtip" class="gtip" hidden></div>
+    </div>
+    <div id="glegend" class="glegend"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="view-about" class="view prose" hidden>
+    <h2>אודות המאגר</h2>
+    <p>המאגר כולל את כל <b>553</b> תמציות ההחלטות שפורסמו באתר gov.il בעמוד
+      <a href="https://www.gov.il/he/departments/dynamiccollectors/decision_essence" target="_blank" rel="noopener">"תמצית החלטות" של נציבות תלונות הציבור על שופטים</a>
+      (נכון ל־<span id="fetched"></span>). באתר הרשמי ניתן לחפש רק לפי כותרת; כאן אפשר לחפש בכל הטקסט, לסנן ולמצוא החלטות דומות.</p>
+    <p>זהו מאגר <b>לא רשמי</b>. הנוסח המחייב הוא קובץ ה־PDF המקורי, שמצורף לכל החלטה (עותק מקומי וקישור ל־gov.il). חמש רשומות פורסמו באתר הרשמי בלי קובץ מצורף ולכן מופיעות כאן עם כותרת ותאריך בלבד.</p>
+    <h3>איך זה בנוי</h3>
+    <ul>
+      <li><b>חילוץ טקסט</b> מכל קובץ (PyMuPDF). בחלק מהמסמכים הישנים הספרות בקובץ המקורי מקודדות בגופן שגוי, ולכן מספרים ותאריכים בטקסט המחולץ עלולים להשתבש; התאריך והמזהה של כל החלטה לקוחים מהאתר הרשמי.</li>
+      <li><b>שדות מובנים</b> (ערכאה, נציב, תוצאה, סוגיות, חקיקה מצוטטת) זוהו אוטומטית לפי כללים. התוצאה ("מוצדקת", "לא מוצדקת" וכו') היא הערכה אוטומטית בלבד ועלולה לטעות.</li>
+      <li><b>חיפוש</b>: אינדקס הפוך עם דירוג BM25 שרץ כולו בדפדפן, עם התאמת תחיליות בעברית, צירופים מדויקים, אופרטורים לוגיים וסבילות לשגיאות. אין צורך בחיבור למודל שפה או לשרת.</li>
+      <li><b>החלטות דומות ונושאים</b>: כל ההחלטות קודדו מראש ב־embeddings של המודל <code>intfloat/multilingual-e5-large</code> (רץ מקומית). מתוך הדמיון נבנו גרף ידע, אשכולות נושא ומפת הקשרים. הכול חושב מראש, כך שהאתר עצמו סטטי.</li>
+    </ul>
+    <h3>חיפוש מקומי עם RAG ו־GraphRAG</h3>
+    <p>במאגר הקוד יש גם כלי חיפוש מקומי (שורת פקודה ושרת MCP) שמשלב חיפוש מילולי, חיפוש סמנטי והרחבה דרך גרף הידע, ומחזיר קטעים עם מקורות לשימוש במודל שפה. פרטים בקובץ ה־README.</p>
+    <h3>קיצורים</h3>
+    <ul><li><kbd>/</kbd> מעבר לתיבת החיפוש · <kbd>Esc</kbd> סגירת חלון החלטה</li></ul>
+    <p class="muted small">קוד המקור והנתונים: <a id="repo-link" href="https://github.com/ArielNevo/judges-ombudsman-decisions">GitHub</a>.</p>
+  </section>
+</main>
+
+<!-- DOCUMENT DIALOG -->
+<dialog id="doc" aria-labelledby="doc-title">
+  <div class="doc-in">
+    <div class="doc-head">
+      <div>
+        <div id="doc-meta" class="meta"></div>
+        <h2 id="doc-title"></h2>
+      </div>
+      <button class="x" id="doc-close" aria-label="סגירה">✕</button>
+    </div>
+    <div id="doc-actions" class="actions"></div>
+    <div class="doc-body">
+      <div class="doc-main">
+        <div id="doc-summary" class="summary"></div>
+        <div class="doc-tabs" role="tablist">
+          <button role="tab" data-dt="text" class="on">טקסט מחולץ</button>
+          <button role="tab" data-dt="pdf">המסמך המקורי</button>
+        </div>
+        <div id="doc-text" class="doc-text"></div>
+        <div id="doc-pdf" class="doc-pdf" hidden></div>
+      </div>
+      <aside class="doc-side">
+        <div id="doc-tags"></div>
+        <h3>החלטות דומות</h3>
+        <ol id="doc-similar" class="mini"></ol>
+      </aside>
+    </div>
+  </div>
+</dialog>
+
+<footer class="foot wrap">
+  מאגר לא רשמי, מבוסס על פרסומי נציבות תלונות הציבור על שופטים באתר gov.il. הנוסח המחייב הוא המסמך המקורי.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

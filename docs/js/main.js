@@ -274,7 +274,7 @@ function openDoc(id, push = true, focusSimilar = false) {
     + (doc.kw.length ? `<div class="taggroup"><b>ביטויים מאפיינים</b><div class="chips">${doc.kw.map(k => `<button class="chip" data-q="${esc(k)}">${esc(k)}</button>`).join("")}</div></div>` : "");
   const LAB = ["קשורה", "דומה", "דומה מאוד"];
   $("#doc-similar").innerHTML = doc.similar.map(([o, l]) => { const od = byId.get(o); return od ? `<li><span><a href="#doc=${encodeURIComponent(o)}" data-open="${esc(o)}">${esc(od.title)}</a> <span class="simlab l${l}">${LAB[l]}</span><br><span class="muted small">${fmtDate(od.date)} · ${esc(od.outcome)}</span></span></li>` : ""; }).join("");
-  $("#doc-prov").innerHTML = `<b>מקור השדות:</b> נציב: ${esc({signature: "חתימה בהחלטה", "term dates": "לפי תקופת הכהונה"}[doc.comm_src] || doc.comm_src)}; תוצאה: ${esc({rule: "זיהוי אוטומטי", "manual review": "קריאה ידנית", "rule:title": "זיהוי מהכותרת", "no file": "אין קובץ"}[doc.out_src] || doc.out_src)}.`
+  $("#doc-prov").innerHTML = `<b>מקור השדות:</b> נציב: ${esc({signature: "חתימה בהחלטה", "term dates": "לפי תקופת הכהונה"}[doc.comm_src] || doc.comm_src)}; תוצאה: ${esc({rule: "זיהוי אוטומטי", "manual review": "קריאה פרטנית של מודל שפה", "rule:title": "זיהוי מהכותרת", "no file": "אין קובץ"}[doc.out_src] || doc.out_src)}.`
     + (doc.publisher ? ` התמצית פורסמה על נייר המכתבים של לשכת הנציב ${esc(doc.publisher)}.` : "") + (doc.aliases?.length ? ` פורסמה פעמיים ב־gov.il (גם כ־${esc(doc.aliases.join(", "))}).` : "");
   const dlg = $("#doc");
   if (!dlg.open) dlg.showModal();
@@ -347,7 +347,7 @@ let Q = null;
 async function renderQuality() {
   if (!Q) Q = await fetch("data/quality.json").then(r => r.json());
   const names = {"gov.il": "gov.il", "טקסט ההחלטה": "מתוך ההחלטה", "letterhead": "ראש המסמך", "gov.il id": "מזהה gov.il", signature: "חתימה", "term dates": "תקופת כהונה",
-    "docket line": "שורת \"מספרנו\"", "manual review": "קריאה ידנית", "title/summary": "כותרת/תקציר", title: "כותרת", rule: "כללים", "rule:title": "כותרת", "no file": "ללא קובץ",
+    "docket line": "שורת \"מספרנו\"", "manual review": "קריאה פרטנית של מודל שפה", "title/summary": "כותרת/תקציר", title: "כותרת", rule: "כללים", "rule:title": "כותרת", "no file": "ללא קובץ",
     "תקציר": "תקציר", "פתיחה": "פסקת פתיחה", "חסר": "חסר", "לא זוהה": "לא זוהה"};
   const cols = ["#1f8a5b", "#2b3cff", "#c5773f", "#7b5cff", "#f2a65a", "#9097ab"];
   const rows = Q.fields.map(f => {
@@ -372,7 +372,7 @@ async function renderQuality() {
       <li><b>שיעורים:</b> כל אחוז במאגר מחושב מהתמציות שפורסמו. הנציבות מפרסמת מבחר החלטות, ולכן השיעורים אינם מייצגים את כלל התלונות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה ידנית; מפות ותובנות; דף זה.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
 }
 

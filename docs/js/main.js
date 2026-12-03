@@ -1,8 +1,8 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=4";
-import {Semantic, sentences} from "./semantic.js?v=4";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=4";
-const REL = "v=4";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=5";
+import {Semantic, sentences} from "./semantic.js?v=5";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=5";
+const REL = "v=5";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -11,7 +11,8 @@ const PAGE = 20;
 const PALETTE = ["#2b3cff", "#e0662b", "#1f9e74", "#c7398b", "#7b5cff", "#c99a06", "#1aa3b8", "#b5452f", "#5c8a1e", "#8e5b3e",
   "#d9578f", "#3b8bc2", "#7f7f2a", "#9b59b6", "#16a085", "#d35400", "#2c3e50"];
 const color = t => PALETTE[t % PALETTE.length];
-let EXAMPLES = ["שופט שצעק על בעל דין באולם", "עיכוב של חודשים במתן פסק דין", "דיין שנפגש עם אחד הצדדים בלי השני",
+let EXAMPLES = ["שופט שצעק על בעל דין באולם", "עיכוב של חודשים במתן פסק דין", "מה עמדת הנציבות על הקלטת דיונים",
+  "דיין שנפגש עם אחד הצדדים בלי השני", "חוות דעת על ייצוג בתביעות קטנות",
   "שופטת שלא הודיעה על היכרות עם עורך הדין", "פרוטוקול שלא תיעד את מה שנאמר בדיון", "לחץ להגיע לפשרה בתביעות קטנות",
   "הערות פוגעניות כלפי אישה בבית הדין", "החלטה שניתנה לפני שהצד השני הגיב"];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -372,7 +373,7 @@ function renderTopics() {
       <div class="meta"><span class="num">${t.size} החלטות</span>${t.years ? `<span class="num">${t.years[0]}–${t.years[1]}</span>` : ""}<span>${esc(t.courts.slice(0, 3).map(([c, n]) => `${c} ${n}`).join(" · "))}</span></div>
       <div class="obar" aria-label="התפלגות תוצאות">${bar}</div>
       <ol>${t.representative.slice(0, 3).map(id => { const d = byId.get(id); return d ? `<li><a href="#doc=${encodeURIComponent(id)}" data-open="${esc(id)}">${esc(d.title)}</a></li>` : ""; }).join("")}</ol>
-      <button class="btn" data-topic="${t.id}">כל ${t.size} ההחלטות ←</button>
+      <button class="btn" data-topic="${t.id}">כל ${t.size} המסמכים ←</button>
     </article>`;
   }).join("");
 }
@@ -456,12 +457,26 @@ function typewriter() {
   };
   if (reduce) ta.placeholder = "לדוגמה: " + EXAMPLES[0]; else tick();
 }
+const SRC_INFO = {
+  "תמצית החלטה": {key: "essence", icon: "⚖️", sub: "תקציר של החלטה בתלונה"},
+  "החלטה מלאה שהותרה לפרסום": {key: "authorized", icon: "🧾", sub: "נוסח ההחלטה המלא"},
+  "חוות דעת": {key: "opinions", icon: "📚", sub: "עמדה עקרונית של הנציב"},
+  "עמדת נציב": {key: "commissioner", icon: "🧭", sub: "עמדה בעקבות תלונה"},
+  "ריכוז החלטות וחוות דעת": {key: "book", icon: "📖", sub: "פרקי הספר 2003–2019"},
+};
+function renderSources() {
+  const order = Object.keys(SRC_INFO), cnt = Object.fromEntries(STATS.by_source || []);
+  $("#sources").innerHTML = order.filter(l => cnt[l]).map((l, i) => `<button type="button" class="srcard s-${SRC_INFO[l].key}" data-srcf="${esc(l)}" style="animation-delay:${200 + i * 110}ms">
+      <i aria-hidden="true">${SRC_INFO[l].icon}</i><b class="num" data-to="${cnt[l]}">0</b><span>${esc(l)}</span><small>${esc(SRC_INFO[l].sub)}</small></button>`).join("");
+  $$("#sources b").forEach(b => countUp(b, +b.dataset.to, 1600));
+}
 function counters() {
-  const yrs = STATS.by_year.map(([y]) => y);
+  const yrs = D.map(d => d.year).filter(Boolean);
   const nComm = new Set(D.map(d => d.commissioner).filter(Boolean)).size;
   $("#counters").innerHTML = [[STATS.total_unique, "מסמכים"], [(STATS.by_source || []).length || 1, "סוגי מקורות"], [Math.max(...yrs) - Math.min(...yrs) + 1, "שנים"], [TOPICS.length, "נושאים"], [nComm, "נציבים"]]
     .map(([n, l]) => `<div><b data-to="${n}">0</b><span>${l}</span></div>`).join("");
   $$("#counters b").forEach(b => countUp(b, +b.dataset.to));
+  renderSources();
   $("#suggest").innerHTML = EXAMPLES.slice(0, 5).map(e => `<button type="button" data-ask="${esc(e)}">${esc(e)}</button>`).join("");
 }
 let dykI = 0, dykTimer = null;
@@ -559,7 +574,7 @@ function bind() {
   $(".dyk").addEventListener("pointerenter", () => clearTimeout(dykTimer));
   $(".dyk").addEventListener("pointerleave", () => { dykTimer = setTimeout(() => dyk(1), 5000); });
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly]");
+    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf]");
     if (!el) return;
     if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
     else if (el.dataset.add) { state.f[el.dataset.add] = new Set([...state.f[el.dataset.add], el.dataset.v]); closeDoc(); setView("search"); search(); }
@@ -576,6 +591,7 @@ function bind() {
     else if (el.dataset.persp) { state.persp = el.dataset.persp; drawPerspective(); writeHash(); }
     else if (el.dataset.suggest) { $("#q").value = el.dataset.suggest; search(); }
     else if (el.dataset.exactonly) { setMode("exact"); }
+    else if (el.dataset.srcf) { state.f.src = state.f.src.has(el.dataset.srcf) && state.f.src.size === 1 ? new Set() : new Set([el.dataset.srcf]); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"}); }
   });
   $("#doc-close").onclick = closeDoc;
   let ft; $("#find-in").addEventListener("input", e => { clearTimeout(ft); ft = setTimeout(() => findInDoc(e.target.value.trim()), 200); });

@@ -2,6 +2,18 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>
+/* Pages caches index.html for ~10 minutes and it cannot carry a version in its own URL.
+   Ask the server (no cache) which release is live; if this page is older, reload it under a fresh URL. */
+(function () {
+  var REL = "5";
+  fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+    if (!v || v.rel === REL) return;
+    var u = new URL(location.href); if (u.searchParams.get("rel") === v.rel) return;
+    u.searchParams.set("rel", v.rel); location.replace(u.toString());
+  }).catch(function () {});
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>שאלו את הנציבות · מאגר ההחלטות וחוות הדעת של נציבות תלונות הציבור על שופטים</title>
 <meta name="description" content="כ־800 מסמכים של נציבות תלונות הציבור על שופטים: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב וספר ריכוז ההחלטות. חיפוש חכם בשפה חופשית שרץ בדפדפן, סינון, מפות ותובנות. פרויקט של יחידת ה־CDO במשרד המשפטים.">
@@ -16,7 +28,7 @@
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@300..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -57,8 +69,8 @@
     <canvas id="net" aria-hidden="true"></canvas>
     <div class="hero-in">
       <span class="eyebrow"><i></i> חיפוש חכם שרץ בדפדפן שלכם · בלי שרת ובלי עלות</span>
-      <h1>שאלו את <span class="grad">מאגר ההחלטות</span><br>של נציבות תלונות הציבור על שופטים</h1>
-      <p class="lead">כתבו שאלה בשפה חופשית. מודל שפה קטן שמאוחסן באתר מבין את המשמעות, ומחזיר את ההחלטות והקטעים הרלוונטיים, עם הפניה למקור.</p>
+      <h1>שאלו את <span class="grad">מאגר הנציבות</span><br>החלטות, חוות דעת ועמדות</h1>
+      <p class="lead">כל מה שפרסמה נציבות תלונות הציבור על שופטים, במקום אחד: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב וספר ריכוז ההחלטות. כתבו שאלה בשפה חופשית, ומודל שפה קטן שמאוחסן באתר יחזיר את המסמכים והקטעים הרלוונטיים, עם הפניה למקור.</p>
       <form id="qform" class="prompt" role="search" autocomplete="off">
         <div class="prompt-in">
           <label for="q" class="sr">שאלה או מילות חיפוש</label>
@@ -82,6 +94,7 @@
       </div>
       <div class="suggest" id="suggest"></div>
       <div class="counters" id="counters"></div>
+      <div class="sources" id="sources" aria-label="המקורות במאגר; לחיצה מסננת לפי סוג מסמך"></div>
     </div>
   </div>
 
@@ -165,9 +178,9 @@
     <div class="sec-head">
       <span class="kicker">נושאים</span>
       <h2>על מה מתלוננים</h2>
-      <p>ההחלטות קובצו לנושאים לפי הדמיון בתוכן שלהן: החלטות שעוסקות באותו עניין נמצאות באותו נושא, גם כשהן מנוסחות במילים שונות. לחיצה על נושא מציגה את כל ההחלטות שבו.</p>
+      <p>המסמכים קובצו לנושאים לפי הדמיון בתוכן שלהם: החלטות, חוות דעת ופרקי ספר שעוסקים באותו עניין נמצאים באותו נושא, גם כשהם מנוסחים במילים שונות. לחיצה על נושא מציגה את כל המסמכים שבו.</p>
       <details class="how"><summary>איך נבנו הנושאים?</summary>
-        <p>כל החלטה תורגמה לווקטור משמעות בעזרת מודל השפה <span lang="en" dir="ltr">multilingual-e5-large</span>. החלטות קרובות במשמעות חוברו בגרף, והגרף חולק לקהילות (אלגוריתם Louvain). את שמות הנושאים ותיאוריהם ניסחנו לאחר קריאת ההחלטות המרכזיות בכל קבוצה.</p>
+        <p>כל מסמך תורגם לווקטור משמעות בעזרת מודל השפה <span lang="en" dir="ltr">multilingual-e5-large</span>. מסמכים קרובים במשמעות חוברו בגרף, והגרף חולק לקהילות (אלגוריתם Louvain). את שמות הנושאים ותיאוריהם ניסחנו לאחר קריאת המסמכים המרכזיים בכל קבוצה.</p>
       </details>
     </div>
     <div id="topics" class="cards"></div>
@@ -299,7 +312,7 @@
       <li><a href="https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf" target="_blank" rel="noopener">ריכוז החלטות וחוות דעת (2003–2019)</a>: ספר של 250 עמודים, שחולק לפרקיו כך שכל פרק ניתן לחיפוש ומקושר לעמוד שלו.</li>
     </ul>
     <p>באתר הרשמי ניתן לחפש רק לפי כותרת; כאן ניתן לחפש בכל הטקסט של כל המקורות, לשאול בשפה חופשית, לסנן לפי סוג מסמך, ולראות קשרים בין מסמכים.</p>
-    <p><b>זהו מאגר לא רשמי.</b> הנוסח המחייב הוא קובץ המקור, שמצורף לכל החלטה (עותק מקומי וקישור ל־gov.il). שדות כמו ערכאה ותוצאה זוהו אוטומטית או בקריאה פרטנית של מודל שפה ומתועדים בדף <a href="#" data-view="quality">איכות הנתונים</a>.</p>
+    <p><b>זהו מאגר לא רשמי.</b> הנוסח המחייב הוא קובץ המקור, שמצורף לכל מסמך (עותק מקומי וקישור ל־gov.il). שדות כמו ערכאה ותוצאה זוהו אוטומטית או בקריאה פרטנית של מודל שפה ומתועדים בדף <a href="#" data-view="quality">איכות הנתונים</a>.</p>
 
     <h3>איך זה עובד</h3>
     <ul>
@@ -384,7 +397,7 @@
       <div class="doc-main">
         <div id="doc-summary" class="summary"></div>
         <div class="doc-tabs" role="tablist">
-          <button role="tab" data-dt="text" class="on">טקסט ההחלטה</button>
+          <button role="tab" data-dt="text" class="on">טקסט המסמך</button>
           <button role="tab" data-dt="pdf">המסמך המקורי</button>
         </div>
         <div class="findbar" role="search">
@@ -422,6 +435,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

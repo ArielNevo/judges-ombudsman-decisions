@@ -414,3 +414,19 @@ dialog::backdrop{background:rgba(11,18,48,.55);backdrop-filter:blur(3px)}
 .findbar button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card)}
 .findbar #find-count{min-width:70px;text-align:center;font-size:.82rem;color:var(--muted)}
 mark.cur{background:var(--coral);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--coral) 35%,transparent)}
+
+/* ---------- source tiles in the hero ---------- */
+.sources{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:26px auto 0;max-width:900px}
+@media (max-width:760px){.sources{grid-template-columns:repeat(2,1fr)}}
+.srcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 10px 12px;border-radius:18px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#eef0f6;backdrop-filter:blur(6px);overflow:hidden;
+  opacity:0;animation:rise .7s var(--ease) forwards;transition:transform .3s var(--ease),background .3s,border-color .3s}
+.srcard::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c,#fff)}
+.srcard:hover{transform:translateY(-4px);background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)}
+.srcard i{font-style:normal;font-size:1.3rem}
+.srcard b{font-size:1.6rem;font-weight:600;color:#fff}
+.srcard span{font-size:.86rem;font-weight:600;line-height:1.25;text-align:center}
+.srcard small{font-size:.72rem;color:#aeb3c9;text-align:center}
+.srcard.s-essence{--c:#7f8cff}.srcard.s-authorized{--c:var(--coral)}.srcard.s-opinions{--c:var(--mint)}
+.srcard.s-commissioner{--c:#b49cff}.srcard.s-book{--c:var(--amber)}
+.hero-in{padding-bottom:66px}

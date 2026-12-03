@@ -1,5 +1,6 @@
 /* Semantic search in the browser: a trimmed, int8 multilingual-e5-small stored in this repo (docs/models),
    run with transformers.js (onnxruntime-web, WASM). No server, no API key, no per-query cost. */
+const REL = "v=4";   // bump on each release (also in index.html and the import URLs)
 const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
 const MODEL = "e5-small-he";
 
@@ -9,9 +10,9 @@ export class Semantic {
   async loadVectors() {
     if (this.P) return;
     const [meta, i8, sc] = await Promise.all([
-      fetch("data/passages.json").then(r => r.json()),
-      fetch("data/passages.i8").then(r => r.arrayBuffer()),
-      fetch("data/passages.scale.f32").then(r => r.arrayBuffer()),
+      fetch("data/passages.json?" + REL).then(r => r.json()),
+      fetch("data/passages.i8?" + REL).then(r => r.arrayBuffer()),
+      fetch("data/passages.scale.f32?" + REL).then(r => r.arrayBuffer()),
     ]);
     this.P = {meta, V: new Int8Array(i8), S: new Float32Array(sc), dim: 384};
   }

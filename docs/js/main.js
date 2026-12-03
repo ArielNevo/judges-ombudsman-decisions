@@ -1,7 +1,8 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=3";
-import {Semantic, sentences} from "./semantic.js?v=3";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=3";
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=4";
+import {Semantic, sentences} from "./semantic.js?v=4";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=4";
+const REL = "v=4";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -345,7 +346,7 @@ function setView(v, push = true) {
 }
 
 async function drawPerspective() {
-  if (!G) G = await fetch("data/graph.json").then(r => r.json());
+  if (!G) G = await fetch("data/graph.json?" + REL).then(r => r.json());
   $("#persp").innerHTML = PERSPECTIVES.map(p => `<button role="tab" aria-selected="${p.id === state.persp}" class="${p.id === state.persp ? "on" : ""}" data-persp="${p.id}">${p.name}<small>${p.sub}</small></button>`).join("");
   const filtered = state.q || nFilters();
   const ctx = {D, TOPICS, G, STATS, color, hits: filtered ? new Set(last.list.map(d => D[d].id)) : null,
@@ -380,13 +381,13 @@ function renderTopics() {
 let logoSvg = null;
 async function playLogo() {
   const box = $("#an-logo"); if (!box) return;
-  logoSvg ??= await fetch("media/ariel-nevo-logo.svg").then(r => r.text()).catch(() => null);
+  logoSvg ??= await fetch("media/ariel-nevo-logo.svg?" + REL).then(r => r.text()).catch(() => null);
   if (logoSvg) box.innerHTML = logoSvg;
 }
 
 let Q = null;
 async function renderQuality() {
-  if (!Q) Q = await fetch("data/quality.json").then(r => r.json());
+  if (!Q) Q = await fetch("data/quality.json?" + REL).then(r => r.json());
   const names = {"gov.il": "gov.il", "טקסט ההחלטה": "מתוך ההחלטה", "letterhead": "ראש המסמך", "gov.il id": "מזהה gov.il", signature: "חתימה", "term dates": "תקופת כהונה",
     "docket line": "שורת \"מספרנו\"", "manual review": "קריאה פרטנית של מודל שפה", "title/summary": "כותרת/תקציר", title: "כותרת", rule: "כללים", "rule:title": "כותרת", "no file": "ללא קובץ",
     "תקציר": "תקציר", "פתיחה": "פסקת פתיחה", "חסר": "חסר", "לא זוהה": "לא זוהה"};
@@ -483,7 +484,7 @@ function applyDyk(it) {
 async function video() {
   const v = $("#story-video"), btn = $("#story-play");
   try {
-    const vtt = await fetch("media/commission-story.he.vtt").then(r => r.ok ? r.text() : "");
+    const vtt = await fetch("media/commission-story.he.vtt?" + REL).then(r => r.ok ? r.text() : "");
     $("#story-transcript").innerHTML = vtt.split(/\n\n+/).filter(b => /-->/.test(b)).map(b => `<p>${esc(b.split("\n").filter(l => !/-->|^\d+$/.test(l)).join(" "))}</p>`).join("");
   } catch { /* no transcript */ }
   btn.onclick = () => { if (v.paused) { v.play(); btn.textContent = "❚❚ השהיה"; } else { v.pause(); btn.textContent = "▶ ניגון"; } };
@@ -599,8 +600,8 @@ function exportCsv() {
 
 /* ================= boot ================= */
 async function boot() {
-  [D, TOPICS, STATS] = await Promise.all(["decisions", "topics", "stats"].map(f => fetch(`data/${f}.json`).then(r => r.json())));
-  const SITE = await fetch("data/site.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  [D, TOPICS, STATS] = await Promise.all(["decisions", "topics", "stats"].map(f => fetch(`data/${f}.json?${REL}`).then(r => r.json())));
+  const SITE = await fetch("data/site.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   if (SITE.examples?.length) EXAMPLES = SITE.examples;
   D.forEach((d, i) => { byId.set(d.id, d); idx.set(d.id, i); (d.aliases || []).forEach(a => byId.set(a, d)); });
   ENG = new Engine(D);
@@ -612,7 +613,7 @@ async function boot() {
   await search({fromHistory: true});
   setView(view, false);
   if (doc) openDoc(doc, false);
-  TEXT = await fetch("data/texts.json").then(r => r.json()).catch(() => ({}));
+  TEXT = await fetch("data/texts.json?" + REL).then(r => r.json()).catch(() => ({}));
   ENG.setTexts(TEXT);
   await search({keepPage: true, fromHistory: true});
   if ($("#doc").open && doc) openDoc(doc, false);

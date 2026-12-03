@@ -1,7 +1,7 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER} from "./engine.js";
-import {Semantic, sentences} from "./semantic.js";
-import {PERSPECTIVES, draw, JUST} from "./charts.js";
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=3";
+import {Semantic, sentences} from "./semantic.js?v=3";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=3";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -10,14 +10,14 @@ const PAGE = 20;
 const PALETTE = ["#2b3cff", "#e0662b", "#1f9e74", "#c7398b", "#7b5cff", "#c99a06", "#1aa3b8", "#b5452f", "#5c8a1e", "#8e5b3e",
   "#d9578f", "#3b8bc2", "#7f7f2a", "#9b59b6", "#16a085", "#d35400", "#2c3e50"];
 const color = t => PALETTE[t % PALETTE.length];
-const EXAMPLES = ["שופט שצעק על בעל דין באולם", "עיכוב של חודשים במתן פסק דין", "דיין שנפגש עם אחד הצדדים בלי השני",
+let EXAMPLES = ["שופט שצעק על בעל דין באולם", "עיכוב של חודשים במתן פסק דין", "דיין שנפגש עם אחד הצדדים בלי השני",
   "שופטת שלא הודיעה על היכרות עם עורך הדין", "פרוטוקול שלא תיעד את מה שנאמר בדיון", "לחץ להגיע לפשרה בתביעות קטנות",
   "הערות פוגעניות כלפי אישה בבית הדין", "החלטה שניתנה לפני שהצד השני הגיב"];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let D = [], TOPICS = [], STATS = null, G = null, TEXT = {}, byId = new Map(), idx = new Map(), ENG = null;
 const SEM = new Semantic();
-const state = {q: "", mode: "smart", f: {court: new Set(), outcome: new Set(), issue: new Set(), topic: new Set(), law: new Set(), comm: new Set()},
+const state = {q: "", mode: "smart", f: {src: new Set(), court: new Set(), outcome: new Set(), issue: new Set(), topic: new Set(), law: new Set(), comm: new Set()},
   y1: null, y2: null, sort: "rel", shown: PAGE, view: "search", persp: "map"};
 let last = {list: [], hl: null, sem: new Map(), passages: new Map(), base: []};
 const history = [];
@@ -45,11 +45,12 @@ function countUp(el, to, dur = 1400) {
 /* ================= facets ================= */
 const FACETS = {
   court: {el: "#f-court", get: d => [d.court || "לא זוהה"]},
-  outcome: {el: "#f-outcome", get: d => [d.outcome || "לא זוהה"]},
+  outcome: {el: "#f-outcome", get: d => [d.outcome || (d.source === "essence" || d.source === "authorized" ? "לא זוהה" : "לא רלוונטי (אינו החלטה בתלונה)")]},
   issue: {el: "#f-issue", get: d => d.issues},
   topic: {el: "#f-topic", get: d => [String(d.topic)], label: v => shortLabel(TOPICS[+v]?.label) || v},
   law: {el: "#f-law", get: d => d.laws},
   comm: {el: "#f-comm", get: d => [d.commissioner || "—"]},
+  src: {el: "#f-src", get: d => [d.src_label]},
 };
 const passFacets = (doc, except) => Object.entries(FACETS).every(([k, fc]) => k === except || !state.f[k].size || fc.get(doc).some(v => state.f[k].has(v)));
 const passYears = doc => !((state.y1 && (!doc.year || doc.year < state.y1)) || (state.y2 && (!doc.year || doc.year > state.y2)));
@@ -80,14 +81,15 @@ function renderFacets(base) {
 }
 function renderTerms() {
   const years = STATS.by_year.map(([y]) => y), y0 = Math.min(...years), y9 = Math.max(...years) + 1;
-  const tc = ["#c5773f", "#2b3cff", "#bfc3cf", "#0e6b63"], frac = s => (Math.min(Math.max(new Date(s || `${y0}-01-01`).getFullYear() + new Date(s || `${y0}-01-01`).getMonth() / 12, y0), y9) - y0) / (y9 - y0);
+  const tc = TERM_COLORS, frac = s => (Math.min(Math.max(new Date(s || `${y0}-01-01`).getFullYear() + new Date(s || `${y0}-01-01`).getMonth() / 12, y0), y9) - y0) / (y9 - y0);
   $("#terms").innerHTML = STATS.terms.map((t, i) => `<i style="background:${tc[i]};width:${(frac(t.to || `${y9}-01-01`) - frac(t.from)) * 100}%"></i>`).join("");
   $("#terms-legend").innerHTML = STATS.terms.map((t, i) => `<span style="--c:${tc[i]}">${esc(t.name)}</span>`).join("");
 }
 
 /* ================= search ================= */
 const exactSyntax = q => /["*#]|(^|\s)(-|NOT\s|OR\s)|\||כותרת:|title:/.test(q);
-const opts = () => ({prefix: $("#opt-prefix").checked, fuzzy: $("#opt-fuzzy").checked, field: $("#opt-field").value});
+const opts = () => ({prefix: $("#opt-prefix").checked, suffix: $("#opt-suffix").checked, substring: $("#opt-substring").checked,
+  fuzzy: $("#opt-fuzzy").checked, field: $("#opt-field").value});
 
 async function search({keepPage = false, fromHistory = false} = {}) {
   const q = $("#q").value.trim();
@@ -97,7 +99,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   if (m && byId.has(m[1])) { openDoc(m[1]); return; }
   if (q && !fromHistory && history[0] !== q) { history.unshift(q); history.splice(6); renderHistory(); }
   const exact = state.mode === "exact" || exactSyntax(q);
-  let notice = "", scores, hl, empty, semDocs = new Map(), passages = new Map();
+  let notice = "", scores, hl, empty, semDocs = new Map(), passages = new Map(), exactHits = null;
   if (!q) {
     ({scores, hl, empty} = ENG.run("", opts()));
   } else if (exact) {
@@ -109,21 +111,26 @@ async function search({keepPage = false, fromHistory = false} = {}) {
     } else if (scores.size < 4) {
       // rare spelling: offer a much more common neighbour ("פרוטקול" -> "פרוטוקול")
       const df = w => [...(ENG.bases.get(w) || [])].reduce((n, t) => n + (ENG.post.get(t)?.size || 0), 0);
-      const fix = tokenize(q).map(w => { const s2 = ENG.suggest(w); return s2 && df(s2) >= 5 * Math.max(1, df(w)) ? [w, s2] : null; }).filter(Boolean);
+      // only for clear typos: the neighbour is far more common (פרוטקול 1 vs פרוטוקול 200), not merely a rare real word
+      const fix = tokenize(q).map(w => { const s2 = ENG.suggest(w); return s2 && df(s2) >= 20 && df(s2) >= 25 * Math.max(1, df(w)) ? [w, s2] : null; }).filter(Boolean);
       if (fix.length) { const fixed = fix.reduce((acc, [a, b]) => acc.replace(a, b), q); notice = `נמצאו מעט תוצאות. האם התכוונתם ל<button class="link" data-suggest="${esc(fixed)}">${esc(fixed)}</button>?`; }
     }
+    if (hl.subDocs) notice = (notice ? notice + " " : "") + `${hl.subDocs === 1 ? "מסמך אחד נוסף מכיל" : hl.subDocs + " מסמכים נוספים מכילים"} את "${esc(hl.subs.join('", "'))}" כחלק ממילה ארוכה יותר; ההופעות מסומנות.`;
   } else {
     if (SEM.state !== "ready" && SEM.state !== "failed") {
       // show word-based results now; re-rank by meaning as soon as the model is in
       notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־35MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
       if (!search.pending) { search.pending = true; ensureModel().then(() => { search.pending = false; if (state.q === q) search({keepPage: true, fromHistory: true}); }); }
     }
-    const strict = ENG.run(q, opts()), loose = ENG.runLoose(q, opts());
+    const strict = ENG.run(q, {...opts(), substring: true}), loose = ENG.runLoose(q, opts());
     hl = loose.hl; empty = false;
+    (strict.hl.subs || []).forEach(x => hl.subs.push(x));
+    const shortQ = tokenize(q).length <= 2;          // one or two words: the user is looking for where they appear
+    exactHits = strict.scores.size;
     const lexRank = [...loose.scores.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const fused = new Map();
     lexRank.forEach((d, r) => fused.set(d, (fused.get(d) || 0) + 1 / (60 + r)));
-    for (const d of strict.scores.keys()) fused.set(d, (fused.get(d) || 0) + .01);
+    for (const [d, sc] of strict.scores) fused.set(d, (fused.get(d) || 0) + (shortQ ? (sc > .2 ? .06 : .03) : .01));
     let keep = new Set([...strict.scores.keys(), ...lexRank.slice(0, 25)]);
     if (SEM.state === "ready") {
       const [qv] = await SEM.embed([q], "query: ");
@@ -141,7 +148,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   if (state.sort === "new" || (state.sort === "rel" && empty)) list.sort(byDate);
   else if (state.sort === "old") list.sort((a, b) => -byDate(a, b));
   else list.sort((a, b) => scores.get(b) - scores.get(a) || byDate(a, b));
-  last = {list, hl: empty ? null : hl, sem: semDocs, passages, base, exact, q};
+  last = {list, hl: empty ? null : hl, sem: semDocs, passages, base, exact, q, exactHits};
   renderFacets(base);
   $("#notice").innerHTML = notice ? `<div class="notice">${notice}</div>` : "";
   renderActive();
@@ -193,31 +200,35 @@ async function renderTurn() {
   }
   if (!reduce) await new Promise(r => setTimeout(r, 380));
   const rank = d => list.indexOf(d) + 1;
-  const head = list.length ? `מצאתי ${list.length === 1 ? "החלטה אחת" : list.length.toLocaleString("he-IL") + " החלטות"}${last.exact || list.length === 1 ? "" : " רלוונטיות"}. ${picks.length ? "אלה המשפטים שעונים הכי טוב על השאלה:" : ""}`
-    : "לא מצאתי החלטות מתאימות. נסו לנסח אחרת, או לנקות את הסינון.";
+  const head = list.length ? `מצאתי ${list.length === 1 ? "מסמך אחד" : list.length.toLocaleString("he-IL") + " מסמכים"}${last.exact || list.length === 1 ? "" : " רלוונטיים"}. ${picks.length ? "אלה המשפטים שעונים הכי טוב על השאלה:" : ""}`
+    : "לא מצאתי מסמכים מתאימים. נסו לנסח אחרת, או לנקות את הסינון.";
+  const exactLine = !last.exact && last.exactHits !== null && tokenize(state.q).length <= 3
+    ? `<div class="exact-line">${last.exactHits ? `המילים עצמן מופיעות ב־<b>${last.exactHits}</b> ${last.exactHits === 1 ? "מסמך" : "מסמכים"} (כולל צורות ונטיות). <button class="link" data-exactonly="1">הצגת המסמכים האלה בלבד</button>` : "המילים עצמן לא מופיעות באף מסמך; התוצאות קרובות במשמעות."}</div>` : "";
   $(".answer", box).innerHTML = `<div class="answer-head"><span class="orb" aria-hidden="true">✦</span><b>${head}</b>
-      <span class="tag">${last.exact ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>
+      <span class="tag">${last.exact ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>${exactLine}
     ${picks.length ? `<div class="extract">${picks.map(c => `<p>"${highlight(c.s, re)}"<button class="cite" data-open="${esc(D[c.d].id)}" title="${esc(D[c.d].title)}">${rank(c.d)}</button></p>`).join("")}</div>
-    <div class="extract-note">המשפטים מועתקים כלשונם מתוך ההחלטות. אין כאן ניסוח של מודל שפה. המספר מפנה לתוצאה ברשימה.</div>` : ""}`;
+    <div class="extract-note">המשפטים מועתקים כלשונם מתוך המסמכים. אין כאן ניסוח של מודל שפה. המספר מפנה לתוצאה ברשימה.</div>` : ""}`;
 }
 
 function renderList() {
   const {list} = last, re = hlRegex(last.hl);
   if (!list.length) { $("#list").innerHTML = `<li class="empty">אין תוצאות להצגה.</li>`; $("#more").hidden = true; return; }
   $("#list").innerHTML = list.slice(0, state.shown).map((d, i) => {
-    const doc = D[d], semOnly = last.sem.has(d) && re && !re.test(doc.title + " " + (TEXT[doc.id] || doc.summary));
-    if (re) re.lastIndex = 0;
+    const doc = D[d], full = doc.title + "\n" + doc.summary + "\n" + (TEXT[doc.id] || "");
+    const occ = re ? (full.match(re) || []).length : 0;
+    const semOnly = last.sem.has(d) && re && !occ;
     return `<li class="item" style="animation-delay:${Math.min(i, 10) * 45}ms">
-      <div class="meta"><span class="num">${i + 1}</span><span>${fmtDate(doc.date)}</span>${doc.court ? `<span>${esc(doc.court)}</span>` : ""}
+      <div class="meta"><span class="num">${i + 1}</span><span class="src s-${doc.source}">${esc(doc.src_label)}</span>${doc.date ? `<span>${fmtDate(doc.date)}</span>` : ""}${doc.court ? `<span>${esc(doc.court)}</span>` : ""}
         ${doc.outcome ? `<span class="badge ${outcomeClass(doc.outcome)}">${esc(doc.outcome)}</span>` : ""}${semOnly ? `<span class="sem">התאמה במשמעות</span>` : ""}
-        <span>${esc(doc.commissioner)}</span>${doc.case ? `<span class="num">${esc(doc.case)}</span>` : ""}</div>
+        <span>${esc(doc.commissioner)}</span>${doc.case ? `<span class="num">${esc(doc.case)}</span>` : ""}${occ ? `<span class="occ">${occ === 1 ? "הופעה אחת" : occ + " הופעות"}</span>` : ""}</div>
+      ${doc.crumb ? `<div class="crumb">${esc(doc.crumb)} · עמ' ${doc.page}</div>` : ""}
       <h3><a href="#doc=${encodeURIComponent(doc.id)}" data-open="${esc(doc.id)}">${highlight(doc.title, re)}</a></h3>
       <div class="snip">${snippet(doc, d, re)}</div>
       <div class="chips">${doc.issues.slice(0, 3).map(x => `<button class="chip" data-add="issue" data-v="${esc(x)}">${esc(x)}</button>`).join("")}
         <button class="chip" data-add="topic" data-v="${doc.topic}">◈ ${esc(shortLabel(TOPICS[doc.topic]?.label))}</button></div>
       <div class="row-actions">
         <a href="#doc=${encodeURIComponent(doc.id)}" data-open="${esc(doc.id)}">פתיחה</a>
-        ${doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">${doc.ext.toUpperCase()} · ${kb(doc.size)}</a>` : `<span class="muted">פורסם ללא קובץ</span>`}
+        ${doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">${doc.source === "book" ? `בספר, עמ' ${doc.page}` : `${doc.ext.toUpperCase()} · ${kb(doc.size)}`}</a>` : `<span class="muted">פורסם ללא קובץ</span>`}
         ${doc.gov ? `<a href="${esc(doc.gov)}" target="_blank" rel="noopener">המקור ב־gov.il</a>` : ""}
         <button data-open="${esc(doc.id)}" data-similar="1">החלטות דומות</button>
       </div></li>`;
@@ -257,8 +268,8 @@ function openDoc(id, push = true, focusSimilar = false) {
   const doc = byId.get(id); if (!doc) return;
   const re = hlRegex(last.hl);
   $("#doc-title").innerHTML = highlight(doc.title, re);
-  $("#doc-meta").innerHTML = `<span>${fmtDate(doc.date)}</span>${doc.court ? `<span>${esc(doc.court)}</span>` : ""}${doc.outcome ? `<span class="badge ${outcomeClass(doc.outcome)}">${esc(doc.outcome)}</span>` : ""}
-    <span>${esc(doc.commissioner)}</span>${doc.case ? `<span class="num">תיק ${esc(doc.case)}</span>` : ""}<span class="num muted">gov.il: ${esc(doc.id)}</span>${doc.pages ? `<span>${doc.pages} עמ'</span>` : ""}`;
+  $("#doc-meta").innerHTML = `<span class="src s-${doc.source}">${esc(doc.src_label)}</span>${doc.date ? `<span>${fmtDate(doc.date)}</span>` : ""}${doc.court ? `<span>${esc(doc.court)}</span>` : ""}${doc.outcome ? `<span class="badge ${outcomeClass(doc.outcome)}">${esc(doc.outcome)}</span>` : ""}
+    <span>${esc(doc.commissioner)}</span>${doc.case ? `<span class="num">${({book: "פרק", opinions: "חוות דעת", commissioner: "עמדה"})[doc.source] || "תיק"} ${esc(doc.case)}</span>` : ""}${doc.source === "book" ? `<span>עמ' ${doc.page} בספר</span>` : `<span class="num muted">gov.il: ${esc(doc.id.replace(/^(auth|op|pos)-/, ""))}</span>`}${doc.pages ? `<span>${doc.pages} עמ'</span>` : ""}${doc.crumb ? `<span class="crumb">${esc(doc.crumb)}</span>` : ""}`;
   $("#doc-actions").innerHTML = (doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">פתיחת ${doc.ext.toUpperCase()}</a><a href="${esc(doc.file)}" download>הורדה</a>` : "")
     + (doc.gov ? `<a href="${esc(doc.gov)}" target="_blank" rel="noopener">המקור ב־gov.il</a>` : "")
     + `<button type="button" data-cite="${esc(doc.id)}">העתקת ציטוט</button><button type="button" data-copy="${esc(doc.id)}">העתקת קישור</button>`;
@@ -274,14 +285,35 @@ function openDoc(id, push = true, focusSimilar = false) {
     + (doc.kw.length ? `<div class="taggroup"><b>ביטויים מאפיינים</b><div class="chips">${doc.kw.map(k => `<button class="chip" data-q="${esc(k)}">${esc(k)}</button>`).join("")}</div></div>` : "");
   const LAB = ["קשורה", "דומה", "דומה מאוד"];
   $("#doc-similar").innerHTML = doc.similar.map(([o, l]) => { const od = byId.get(o); return od ? `<li><span><a href="#doc=${encodeURIComponent(o)}" data-open="${esc(o)}">${esc(od.title)}</a> <span class="simlab l${l}">${LAB[l]}</span><br><span class="muted small">${fmtDate(od.date)} · ${esc(od.outcome)}</span></span></li>` : ""; }).join("");
-  $("#doc-prov").innerHTML = `<b>מקור השדות:</b> נציב: ${esc({signature: "חתימה בהחלטה", "term dates": "לפי תקופת הכהונה"}[doc.comm_src] || doc.comm_src)}; תוצאה: ${esc({rule: "זיהוי אוטומטי", "manual review": "קריאה פרטנית של מודל שפה", "rule:title": "זיהוי מהכותרת", "no file": "אין קובץ"}[doc.out_src] || doc.out_src)}.`
+  $("#doc-prov").innerHTML = `<b>מקור השדות:</b> נציב: ${esc({signature: "חתימה במסמך", "term dates": "לפי תקופת הכהונה", letterhead: "נייר המכתבים של הלשכה"}[doc.comm_src] || doc.comm_src || "לא רלוונטי")}; תוצאה: ${esc({rule: "זיהוי אוטומטי", "manual review": "קריאה פרטנית של מודל שפה", "rule:title": "זיהוי מהכותרת", "no file": "אין קובץ", "not a complaint decision": "לא רלוונטי: אינו הכרעה בתלונה"}[doc.out_src] || doc.out_src)}.`
     + (doc.publisher ? ` התמצית פורסמה על נייר המכתבים של לשכת הנציב ${esc(doc.publisher)}.` : "") + (doc.aliases?.length ? ` פורסמה פעמיים ב־gov.il (גם כ־${esc(doc.aliases.join(", "))}).` : "");
   const dlg = $("#doc");
   if (!dlg.open) dlg.showModal();
   $(".doc-main").scrollTop = 0;
+  $("#find-in").value = "";
+  docCur = {doc, marks: [], i: 0};
+  collectMarks(!focusSimilar);
   if (focusSimilar) setTimeout(() => $("#doc-similar").scrollIntoView({block: "nearest", behavior: "smooth"}), 120);
-  else { const mk = $("#doc-text mark"); if (mk) setTimeout(() => mk.scrollIntoView({block: "center"}), 60); }
   if (push) writeHash(id);
+}
+/* ---- find inside the open document ---- */
+let docCur = {doc: null, marks: [], i: 0};
+function collectMarks(scroll = true) {
+  docCur.marks = $$("#doc-text mark"); docCur.i = 0;
+  showFind(scroll);
+}
+function showFind(scroll = true) {
+  const n = docCur.marks.length;
+  $("#find-count").textContent = n ? `${docCur.i + 1} / ${n}` : ($("#find-in").value ? "אין הופעות" : "");
+  docCur.marks.forEach((m, j) => m.classList.toggle("cur", j === docCur.i));
+  if (n && scroll) setTimeout(() => docCur.marks[docCur.i].scrollIntoView({block: "center", behavior: reduce ? "auto" : "smooth"}), 60);
+}
+function findInDoc(q) {
+  const doc = docCur.doc; if (!doc) return;
+  const txt = TEXT[doc.id] || "";
+  const re = q ? new RegExp(reEsc(normalize(q).replace(/["']/g, "")), "giu") : hlRegex(last.hl);
+  $("#doc-text").innerHTML = `<div class="warn">הטקסט חולץ אוטומטית מהקובץ. במסמכים ישנים ספרות עלולות להשתבש בגלל הגופן בקובץ המקורי; הנוסח המחייב הוא המסמך המקורי.</div>${highlight(txt, re)}`;
+  setDocTab("text"); collectMarks();
 }
 function setDocTab(t) {
   $$(".doc-tabs button").forEach(b => b.classList.toggle("on", b.dataset.dt === t));
@@ -365,9 +397,13 @@ async function renderQuality() {
       <span class="small">${ent.map(([k, n]) => `${esc(names[k] || k)} ${n}`).join(" · ")}</span></td></tr>`;
   }).join("");
   $("#quality").innerHTML = `
-    <div class="pillars"><div><b class="num">${Q.records_on_gov_il}</b><span>רשומות באתר gov.il</span></div><div><b class="num">${Q.unique}</b><span>החלטות ייחודיות (שתי כפילויות אוחדו)</span></div>
-      <div><b class="num">${Q.with_file}</b><span>עם קובץ מקור (5 פורסמו בלי קובץ)</span></div><div><b class="num">${Q.publisher_mismatch}</b><span>פורסמו על נייר המכתבים של נציב אחר מזה שהכריע</span></div></div>
-    <h3>כיסוי לפי שדה</h3>
+    <div class="pillars"><div><b class="num">${Q.unique}</b><span>מסמכים במאגר, מחמישה מקורות</span></div><div><b class="num">${Q.records_on_gov_il}</b><span>רשומות תמצית ב־gov.il, שהן ${Q.unique_essences} תמציות ייחודיות</span></div>
+      <div><b class="num">${Q.with_file}</b><span>תמציות עם קובץ מקור (5 פורסמו בלי קובץ)</span></div><div><b class="num">${Q.publisher_mismatch}</b><span>פורסמו על נייר המכתבים של נציב אחר מזה שהכריע</span></div></div>
+    <h3>מקורות</h3>
+    <table class="q"><thead><tr><th>סוג מסמך</th><th>מסמכים</th><th>איך עובד</th></tr></thead><tbody>
+      ${(Q.sources || []).map(s => `<tr><th scope="row"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></th><td class="num">${s.n}</td><td>${esc(s.how)}</td></tr>`).join("")}
+    </tbody></table>
+    <h3>כיסוי לפי שדה (תמציות ההחלטה)</h3>
     <table class="q"><thead><tr><th>שדה</th><th>איך נקבע</th><th>כיסוי</th></tr></thead><tbody>${rows}
       <tr><th scope="row">סוגיות</th><td>כללי מילים על הכותרת, התקציר והטקסט</td><td>${Q.issues_coverage}% מההחלטות מתויגות בסוגיה אחת לפחות</td></tr>
       <tr><th scope="row">חקיקה מצוטטת</th><td>רשימה סגורה של חוקים, תקנות וכללים</td><td>${Q.laws_coverage}% מההחלטות מצטטות לפחות דבר חקיקה אחד מהרשימה</td></tr></tbody></table>
@@ -381,7 +417,8 @@ async function renderQuality() {
       <li><b>שיעורים:</b> כל אחוז במאגר מחושב מהתמציות שפורסמו. הנציבות מפרסמת מבחר החלטות, ולכן השיעורים אינם מייצגים את כלל התלונות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
+      <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
 }
 
@@ -420,7 +457,8 @@ function typewriter() {
 }
 function counters() {
   const yrs = STATS.by_year.map(([y]) => y);
-  $("#counters").innerHTML = [[STATS.total_unique, "החלטות"], [Math.max(...yrs) - Math.min(...yrs) + 1, "שנים"], [TOPICS.length, "נושאים"], [3, "נציבים"]]
+  const nComm = new Set(D.map(d => d.commissioner).filter(Boolean)).size;
+  $("#counters").innerHTML = [[STATS.total_unique, "מסמכים"], [(STATS.by_source || []).length || 1, "סוגי מקורות"], [Math.max(...yrs) - Math.min(...yrs) + 1, "שנים"], [TOPICS.length, "נושאים"], [nComm, "נציבים"]]
     .map(([n, l]) => `<div><b data-to="${n}">0</b><span>${l}</span></div>`).join("");
   $$("#counters b").forEach(b => countUp(b, +b.dataset.to));
   $("#suggest").innerHTML = EXAMPLES.slice(0, 5).map(e => `<button type="button" data-ask="${esc(e)}">${esc(e)}</button>`).join("");
@@ -520,7 +558,7 @@ function bind() {
   $(".dyk").addEventListener("pointerenter", () => clearTimeout(dykTimer));
   $(".dyk").addEventListener("pointerleave", () => { dykTimer = setTimeout(() => dyk(1), 5000); });
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest]");
+    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly]");
     if (!el) return;
     if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
     else if (el.dataset.add) { state.f[el.dataset.add] = new Set([...state.f[el.dataset.add], el.dataset.v]); closeDoc(); setView("search"); search(); }
@@ -536,8 +574,13 @@ function bind() {
     else if (el.dataset.dyk !== undefined) applyDyk(STATS.insights[+el.dataset.dyk]);
     else if (el.dataset.persp) { state.persp = el.dataset.persp; drawPerspective(); writeHash(); }
     else if (el.dataset.suggest) { $("#q").value = el.dataset.suggest; search(); }
+    else if (el.dataset.exactonly) { setMode("exact"); }
   });
   $("#doc-close").onclick = closeDoc;
+  let ft; $("#find-in").addEventListener("input", e => { clearTimeout(ft); ft = setTimeout(() => findInDoc(e.target.value.trim()), 200); });
+  $("#find-in").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (docCur.marks.length) { docCur.i = (docCur.i + (e.shiftKey ? -1 : 1) + docCur.marks.length) % docCur.marks.length; showFind(); } } });
+  $("#find-next").onclick = () => { if (docCur.marks.length) { docCur.i = (docCur.i + 1) % docCur.marks.length; showFind(); } };
+  $("#find-prev").onclick = () => { if (docCur.marks.length) { docCur.i = (docCur.i - 1 + docCur.marks.length) % docCur.marks.length; showFind(); } };
   $("#doc").addEventListener("close", () => writeHash());
   $("#doc").addEventListener("click", e => { if (e.target.id === "doc") closeDoc(); });
   document.addEventListener("keydown", e => {
@@ -557,6 +600,8 @@ function exportCsv() {
 /* ================= boot ================= */
 async function boot() {
   [D, TOPICS, STATS] = await Promise.all(["decisions", "topics", "stats"].map(f => fetch(`data/${f}.json`).then(r => r.json())));
+  const SITE = await fetch("data/site.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  if (SITE.examples?.length) EXAMPLES = SITE.examples;
   D.forEach((d, i) => { byId.set(d.id, d); idx.set(d.id, i); (d.aliases || []).forEach(a => byId.set(a, d)); });
   ENG = new Engine(D);
   const ys = [...new Set(D.map(d => d.year).filter(Boolean))].sort();

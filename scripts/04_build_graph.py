@@ -1,6 +1,6 @@
 """GraphRAG layer, built without an LLM.
 
-Inputs : data/decisions.jsonl, rag/chunks.jsonl, rag/embeddings.npy
+Inputs : data/corpus.jsonl, rag/chunks.jsonl, rag/embeddings.npy
 Outputs (rag/):
   doc_embeddings.npy   one vector per decision (mean of its chunks, normalised), row order = doc_ids.json
   doc_ids.json
@@ -85,7 +85,7 @@ TOPIC_NAMES = json.load(open(TOPIC_NAMES_PATH, encoding="utf-8")) if os.path.exi
 
 
 def load():
-    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "decisions.jsonl"), encoding="utf-8")]
+    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "corpus.jsonl"), encoding="utf-8")]
     chunks = [json.loads(l) for l in open(os.path.join(RAG, "chunks.jsonl"), encoding="utf-8")]
     emb = np.load(os.path.join(RAG, "embeddings.npy"))
     return rows, chunks, emb
@@ -279,6 +279,11 @@ def main():
     for a, b, e in knn.edges(data=True):
         G.add_edge(f"doc:{a}", f"doc:{b}", rel="similar_to", weight=round(e["weight"], 4))
     json.dump(nx.node_link_data(G, edges="edges"), open(os.path.join(RAG, "graph.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    ctrl = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+    for _, data in G.nodes(data=True):
+        for k, v in list(data.items()):
+            if isinstance(v, str):
+                data[k] = ctrl.sub("", v)
     nx.write_graphml(G, os.path.join(RAG, "graph.graphml"))
 
     pos = nx.spring_layout(knn, weight="w2", seed=7, iterations=300, k=0.08)

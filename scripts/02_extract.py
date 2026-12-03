@@ -40,7 +40,7 @@ BOILER_RE = re.compile("|".join([
 
 # Commissioners in this archive. Terms: Shoham's ended in May 2024; no commissioner served until Kula
 # was chosen in May 2025. Start/end dates inside the archive are taken from signed decisions.
-COMMISSIONERS = {"ריבלין": "אליעזר ריבלין", "שהם": "אורי שהם", "קולה": "אשר קולה"}
+COMMISSIONERS = {"שטרסברג": "טובה שטרסברג-כהן", "גולדברג": "אליעזר גולדברג", "ריבלין": "אליעזר ריבלין", "שהם": "אורי שהם", "קולה": "אשר קולה"}
 
 MONTHS = {m: i + 1 for i, m in enumerate("ינואר פברואר מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר דצמבר".split())}
 
@@ -166,18 +166,21 @@ def commissioner_of(text, head):
     of earlier decisions were sometimes issued later on the next commissioner's letterhead."""
     tail = re.sub(r"\s+", "", text[-260:])           # letters are sometimes spaced out ("ר י בלין")
     # a signature is the name followed by the title, or the very last words (not a citation of a former commissioner)
+    norm = lambda v: v.replace(" ", "").replace("-", "")
+    tail = tail.replace("-", "")
     sig = next((v for v in COMMISSIONERS.values()
-                if v.replace(" ", "") + "נציב" in tail or tail.rstrip(".").endswith(v.replace(" ", ""))), None)
+                if norm(v) + "נציב" in tail or tail.rstrip(".").endswith(norm(v))), None)
     m = re.search(r"לשכת הנציב[הת]?\s*(.{3,60})", head)
     lh = None
     if m:
-        lh = next((v for k, v in COMMISSIONERS.items() if re.search(r"(?:אליעזר|אורי|אשר)\s*" + k, m.group(1))), None)
+        lh = next((v for k, v in COMMISSIONERS.items() if re.search(r"(?:אליעזר|אורי|אשר|טובה)\s*" + k, m.group(1))), None)
     return sig, lh
 
 
 # Terms (decision date). Rivlin's last signed decision in the archive is 11.11.2018 and Shoham's first
 # 22.11.2018; Shoham's term ended 11.5.2024; Kula was chosen 8.5.2025.
-TERMS = [("אליעזר ריבלין", "2000-01-01", "2018-11-15"), ("אורי שהם", "2018-11-15", "2024-05-11"),
+TERMS = [("טובה שטרסברג-כהן", "2003-10-01", "2008-07-01"), ("אליעזר גולדברג", "2008-07-01", "2013-09-01"),
+         ("אליעזר ריבלין", "2013-09-01", "2018-11-15"), ("אורי שהם", "2018-11-15", "2024-05-11"),
          ("אשר קולה", "2025-05-08", "2099-01-01")]
 VACANCY = ("2024-05-12", "2025-05-07")
 

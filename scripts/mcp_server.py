@@ -34,7 +34,8 @@ def _filters(court, outcome, commissioner, issue, year_from, year_to):
 @mcp.tool()
 def search_decisions(query: str, k: int = 8, semantic: bool = True, court: str = "", outcome: str = "",
                      commissioner: str = "", issue: str = "", year_from: int = 0, year_to: int = 0) -> dict:
-    """Search the 553 published decision summaries of Israel's Ombudsman of Public Complaints against Judges.
+    """Search all publications of Israel's Ombudsman of Public Complaints against Judges: 551 decision summaries,
+    19 full decisions, 90 opinions, 33 commissioner positions and the 109 sections of the 2003-2019 digest book.
     Hebrew queries work best. court: שלום/מחוזי/משפחה/עבודה/רבני/שרעי/העליון/תעבורה/תביעות קטנות.
     outcome: מוצדקת / לא מוצדקת / מוצדקת בחלקה / מוצתה בהערה. Returns passages with source links."""
     return eng().search(query, k=k, dense=semantic, filters=_filters(court, outcome, commissioner, issue, year_from, year_to))

@@ -1,0 +1,569 @@
+{
+"source": "https://www.gov.il/he/Departments/DynamicCollectors/commissioner",
+"templateId": "25ae1f59-b06a-4845-b186-057681a09ec1",
+"fetched": "2026-12-03T15:15:30.669Z",
+"total": 33,
+"results": [
+{
+"Data": {
+"file": [
+{
+"FileName": "commissioner-position_Position2-13.pdf",
+"FileMime": "application/pdf",
+"FileSize": "216824",
+"Extension": "pdf",
+"DisplayName": "2/13"
+}
+],
+"title": "2/13",
+"date": "2013-06-24T21:00:00Z"
+},
+"Description": null,
+"UrlName": "2-13"
+},
+{
+"Data": {
+"title": "1/13",
+"file": [
+{
+"FileName": "commissioner-position_1-13.pdf",
+"FileMime": "application/pdf",
+"FileSize": "213511",
+"Extension": "pdf",
+"DisplayName": "1/13"
+}
+],
+"date": "2013-03-18T22:00:00Z"
+},
+"Description": null,
+"UrlName": "1-13"
+},
+{
+"Data": {
+"title": "1/12",
+"file": [
+{
+"FileName": "commissioner-position_1-12.pdf",
+"FileMime": "application/pdf",
+"FileSize": "217716",
+"Extension": "pdf",
+"DisplayName": "1/12"
+}
+],
+"date": "2012-11-07T22:00:00Z"
+},
+"Description": null,
+"UrlName": "1-12"
+},
+{
+"Data": {
+"title": "5/11",
+"file": [
+{
+"FileName": "commissioner-position_5-11.pdf",
+"FileMime": "application/pdf",
+"FileSize": "46593",
+"Extension": "pdf",
+"DisplayName": "5/11"
+}
+],
+"date": "2011-12-18T22:00:00Z"
+},
+"Description": null,
+"UrlName": "5-11"
+},
+{
+"Data": {
+"title": "4/11",
+"file": [
+{
+"FileName": "commissioner-position_4-11.pdf",
+"FileMime": "application/pdf",
+"FileSize": "54138",
+"Extension": "pdf",
+"DisplayName": "4/11"
+}
+],
+"date": "2011-12-06T22:00:00Z"
+},
+"Description": null,
+"UrlName": "4-11"
+},
+{
+"Data": {
+"title": "3/11",
+"file": [
+{
+"FileName": "commissioner-position_3-11.pdf",
+"FileMime": "application/pdf",
+"FileSize": "159464",
+"Extension": "pdf",
+"DisplayName": "3/11"
+}
+],
+"date": "2011-11-16T22:00:00Z"
+},
+"Description": null,
+"UrlName": "3-11"
+},
+{
+"Data": {
+"title": "2/11",
+"file": [
+{
+"FileName": "commissioner-position_2-11.pdf",
+"FileMime": "application/pdf",
+"FileSize": "89829",
+"Extension": "pdf",
+"DisplayName": "2/11"
+}
+],
+"date": "2011-11-07T22:00:00Z"
+},
+"Description": null,
+"UrlName": "2-11"
+},
+{
+"Data": {
+"title": "1/11",
+"file": [
+{
+"FileName": "commissioner-position_1-11.pdf",
+"FileMime": "application/pdf",
+"FileSize": "56085",
+"Extension": "pdf",
+"DisplayName": "1/11"
+}
+],
+"date": "2011-04-10T21:00:00Z"
+},
+"Description": null,
+"UrlName": "1-11"
+},
+{
+"Data": {
+"title": "3/10",
+"file": [
+{
+"FileName": "commissioner-position_3-10.pdf",
+"FileMime": "application/pdf",
+"FileSize": "79170",
+"Extension": "pdf",
+"DisplayName": "3/10"
+}
+],
+"date": "2010-09-15T22:00:00Z"
+},
+"Description": null,
+"UrlName": "3-10"
+},
+{
+"Data": {
+"title": "2/10",
+"file": [
+{
+"FileName": "commissioner-position_2-10.pdf",
+"FileMime": "application/pdf",
+"FileSize": "55820",
+"Extension": "pdf",
+"DisplayName": "2/10"
+}
+],
+"date": "2010-06-26T21:00:00Z"
+},
+"Description": null,
+"UrlName": "2-10"
+},
+{
+"Data": {
+"title": "1/10",
+"file": [
+{
+"FileName": "commissioner-position_1-10.pdf",
+"FileMime": "application/pdf",
+"FileSize": "65677",
+"Extension": "pdf",
+"DisplayName": "1/10"
+}
+],
+"date": "2010-03-24T22:00:00Z"
+},
+"Description": null,
+"UrlName": "1-10"
+},
+{
+"Data": {
+"title": "16/09",
+"file": [
+{
+"FileName": "commissioner-position_16-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "53102",
+"Extension": "pdf",
+"DisplayName": "16/09"
+}
+],
+"date": "2009-11-21T22:00:00Z"
+},
+"Description": null,
+"UrlName": "16-9"
+},
+{
+"Data": {
+"title": "17/09",
+"file": [
+{
+"FileName": "commissioner-position_17-9.pdf",
+"FileMime": "application/pdf",
+"FileSize": "49426",
+"Extension": "pdf",
+"DisplayName": "17/09"
+}
+],
+"date": "2009-11-21T22:00:00Z"
+},
+"Description": null,
+"UrlName": "17-9"
+},
+{
+"Data": {
+"title": "15/09",
+"file": [
+{
+"FileName": "commissioner-position_15-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "47813",
+"Extension": "pdf",
+"DisplayName": "15/09"
+}
+],
+"date": "2009-10-25T22:00:00Z"
+},
+"Description": null,
+"UrlName": "15-9"
+},
+{
+"Data": {
+"title": "14/09",
+"file": [
+{
+"FileName": "commissioner-position_14-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "45641",
+"Extension": "pdf",
+"DisplayName": "14/09"
+}
+],
+"date": "2009-09-14T21:00:00Z"
+},
+"Description": null,
+"UrlName": "14-9"
+},
+{
+"Data": {
+"title": "13/09",
+"file": [
+{
+"FileName": "commissioner-position_13-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "47320",
+"Extension": "pdf",
+"DisplayName": "13/09"
+}
+],
+"date": "2009-09-08T21:00:00Z"
+},
+"Description": null,
+"UrlName": "13-9"
+},
+{
+"Data": {
+"title": "12/09",
+"file": [
+{
+"FileName": "commissioner-position_12-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "46448",
+"Extension": "pdf",
+"DisplayName": "12/09"
+}
+],
+"date": "2009-08-16T21:00:00Z"
+},
+"Description": null,
+"UrlName": "12-9"
+},
+{
+"Data": {
+"title": "11/09",
+"file": [
+{
+"FileName": "commissioner-position_11-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "46512",
+"Extension": "pdf",
+"DisplayName": "11/09"
+}
+],
+"date": "2009-08-12T21:00:00Z"
+},
+"Description": null,
+"UrlName": "11-9"
+},
+{
+"Data": {
+"title": "10/09",
+"file": [
+{
+"FileName": "commissioner-position_10-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "50729",
+"Extension": "pdf",
+"DisplayName": "10/09"
+}
+],
+"date": "2009-08-05T21:00:00Z"
+},
+"Description": null,
+"UrlName": "10-9"
+},
+{
+"Data": {
+"title": "9/09",
+"file": [
+{
+"FileName": "commissioner-position_9-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "58682",
+"Extension": "pdf",
+"DisplayName": "9/09"
+}
+],
+"date": "2009-07-08T21:00:00Z"
+},
+"Description": null,
+"UrlName": "9-09"
+},
+{
+"Data": {
+"title": "8/09",
+"file": [
+{
+"FileName": "commissioner-position_8-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "60808",
+"Extension": "pdf",
+"DisplayName": "8/09"
+}
+],
+"date": "2009-07-08T21:00:00Z"
+},
+"Description": null,
+"UrlName": "8-09"
+},
+{
+"Data": {
+"title": "7/09",
+"file": [
+{
+"FileName": "commissioner-position_7-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "47387",
+"Extension": "pdf",
+"DisplayName": "7/09"
+}
+],
+"date": "2009-05-16T21:00:00Z"
+},
+"Description": null,
+"UrlName": "7-09"
+},
+{
+"Data": {
+"title": "6/09 הבהרה",
+"file": [
+{
+"FileName": "commissioner-position_6-09_1.pdf",
+"FileMime": "application/pdf",
+"FileSize": "45001",
+"Extension": "pdf",
+"DisplayName": "6/09 הבהרה"
+}
+],
+"date": "2009-05-03T21:00:00Z"
+},
+"Description": null,
+"UrlName": "6-09_1"
+},
+{
+"Data": {
+"title": "6/09",
+"file": [
+{
+"FileName": "commissioner-position_6-09_2.pdf",
+"FileMime": "application/pdf",
+"FileSize": "47490",
+"Extension": "pdf",
+"DisplayName": "6/09"
+}
+],
+"date": "2009-05-02T21:00:00Z"
+},
+"Description": null,
+"UrlName": "6-09_2"
+},
+{
+"Data": {
+"title": "5/09",
+"file": [
+{
+"FileName": "commissioner-position_commissioner-position_5-9.pdf",
+"FileMime": "application/pdf",
+"FileSize": "42721",
+"Extension": "pdf",
+"DisplayName": "לעיון בעמדה"
+}
+],
+"date": "2009-03-29T21:00:00Z"
+},
+"Description": null,
+"UrlName": "5-09"
+},
+{
+"Data": {
+"title": "4/09",
+"file": [
+{
+"FileName": "commissioner-position_4-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "61797",
+"Extension": "pdf",
+"DisplayName": "4/09"
+}
+],
+"date": "2009-02-18T22:00:00Z"
+},
+"Description": null,
+"UrlName": "4-09"
+},
+{
+"Data": {
+"title": "3/09",
+"file": [
+{
+"FileName": "commissioner-position_3-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "68334",
+"Extension": "pdf",
+"DisplayName": "3/09"
+}
+],
+"date": "2009-01-28T22:00:00Z"
+},
+"Description": null,
+"UrlName": "3-09"
+},
+{
+"Data": {
+"title": "2/09",
+"file": [
+{
+"FileName": "commissioner-position_2-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "56335",
+"Extension": "pdf",
+"DisplayName": "2/09"
+}
+],
+"date": "2009-01-26T22:00:00Z"
+},
+"Description": null,
+"UrlName": "2-09"
+},
+{
+"Data": {
+"title": "1/09",
+"file": [
+{
+"FileName": "commissioner-position_1-09.pdf",
+"FileMime": "application/pdf",
+"FileSize": "62666",
+"Extension": "pdf",
+"DisplayName": "1/09"
+}
+],
+"date": "2009-01-18T22:00:00Z"
+},
+"Description": null,
+"UrlName": "1-09"
+},
+{
+"Data": {
+"title": "4/08",
+"file": [
+{
+"FileName": "commissioner-position_4-08.pdf",
+"FileMime": "application/pdf",
+"FileSize": "48074",
+"Extension": "pdf",
+"DisplayName": "4/08"
+}
+],
+"date": "2009-01-06T22:00:00Z"
+},
+"Description": null,
+"UrlName": "4-08"
+},
+{
+"Data": {
+"title": "3/08",
+"file": [
+{
+"FileName": "commissioner-position_3-08.pdf",
+"FileMime": "application/pdf",
+"FileSize": "121317",
+"Extension": "pdf",
+"DisplayName": "3/08"
+}
+],
+"date": "2008-12-08T22:00:00Z"
+},
+"Description": null,
+"UrlName": "3-08"
+},
+{
+"Data": {
+"title": "2/08",
+"file": [
+{
+"FileName": "commissioner-position_2-08.pdf",
+"FileMime": "application/pdf",
+"FileSize": "50722",
+"Extension": "pdf",
+"DisplayName": "2/08"
+}
+],
+"date": "2008-11-23T22:00:00Z"
+},
+"Description": null,
+"UrlName": "2-08"
+},
+{
+"Data": {
+"title": "1/08",
+"file": [
+{
+"FileName": "commissioner-position_1-08.pdf",
+"FileMime": "application/pdf",
+"FileSize": "55720",
+"Extension": "pdf",
+"DisplayName": "1/08"
+}
+],
+"date": "2008-11-08T22:00:00Z"
+},
+"Description": null,
+"UrlName": "1-08"
+}
+]
+}

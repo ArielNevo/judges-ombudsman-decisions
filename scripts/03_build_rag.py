@@ -49,7 +49,7 @@ def chunk_doc(rec):
 
 def main():
     os.makedirs(RAG, exist_ok=True)
-    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "decisions.jsonl"), encoding="utf-8")]
+    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "corpus.jsonl"), encoding="utf-8")]
     chunks = []
     for rec in rows:
         for i, c in enumerate(chunk_doc(rec)):

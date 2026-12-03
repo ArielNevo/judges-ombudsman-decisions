@@ -32,7 +32,7 @@ def pct(a, b):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "decisions.jsonl"), encoding="utf-8")]
+    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "corpus.jsonl"), encoding="utf-8")]
     tags = json.load(open(os.path.join(RAG, "doc_tags.json"), encoding="utf-8"))
     similar = json.load(open(os.path.join(RAG, "similar.json"), encoding="utf-8"))
     comms = json.load(open(os.path.join(RAG, "communities.json"), encoding="utf-8"))
@@ -57,6 +57,8 @@ def main():
             "commissioner": r.get("commissioner") or "", "comm_src": r.get("commissioner_source") or "",
             "publisher": r.get("letterhead") if r.get("publisher_mismatch") else "",
             "summary": r.get("summary") or "", "sk": r.get("summary_kind") or "",
+            "source": r.get("source", "essence"), "src_label": r.get("source_label", "תמצית החלטה"),
+            "crumb": r.get("breadcrumb", ""), "page": r.get("book_page"),
             "file": f["local"] if f else "", "ext": f["ext"] if f else "", "size": f["size"] if f else 0,
             "pages": f.get("pages") if f else None, "gov": f["gov_url"] if f else "",
             "issues": t["issues"], "laws": t["laws"], "kw": t["keywords"], "topic": t["community"],
@@ -125,14 +127,15 @@ def main():
     for c in ("אליעזר ריבלין", "אורי שהם", "אשר קולה"):
         ds = [d for d in classified if d["commissioner"] == c]
         comm_rates.append({"name": c, "n": len(ds), "just": pct(sum(d["outcome"] in JUST for d in ds), len(ds))})
-    issue_c = Counter(i for d in decisions for i in d["issues"])
+    dec = [d for d in decisions if d["source"] in ("essence", "authorized")]      # complaint decisions only
+    issue_c = Counter(i for d in dec for i in d["issues"])
     top_issue, top_issue_n = issue_c.most_common(1)[0]
-    delay = [d for d in decisions if "עיכוב במתן פסק דין או החלטה" in d["issues"]]
-    by_year = Counter(d["year"] for d in decisions if d["year"])
+    delay = [d for d in dec if "עיכוב במתן פסק דין או החלטה" in d["issues"]]
+    by_year = Counter(d["year"] for d in dec if d["year"])
     peak_year, peak_n = max(by_year.items(), key=lambda x: x[1])
-    paged = [d for d in decisions if d["pages"]]
+    paged = [d for d in decisions if d["pages"] and d["source"] == "essence"]
     longest = max(paged, key=lambda d: d["pages"])
-    leading = sorted(decisions, key=lambda d: -pr.get(d["id"], 0))[:8]
+    leading = sorted(dec, key=lambda d: -pr.get(d["id"], 0))[:8]
     topic_rates = []
     for c in comms:
         ds = [by_id[d] for d in c["members"] if by_id[d]["outcome"] in CLASSIFIED]
@@ -142,7 +145,10 @@ def main():
     topic_rates = [t for t in topic_rates if "בתי הדין" not in t[2]] or topic_rates
     systemic = [d for d in decisions if d["outcome"] == "המלצה מערכתית / אחר"]
     remark = sum(1 for d in decisions if d["outcome"] == "מוצתה בהערה")
-    ethics = [d for d in decisions if "כללי האתיקה לשופטים" in d["laws"]]
+    ethics = [d for d in dec if "כללי האתיקה לשופטים" in d["laws"]]
+    by_src = Counter(d["src_label"] for d in decisions)
+    ops = [d for d in decisions if d["source"] == "opinions"]
+    ops_sc = sum(1 for d in ops if d["commissioner"] == "טובה שטרסברג-כהן")
     rabbinic = [d for d in classified if d["court"] == "רבני"]
     y2024 = by_year.get(2024, 0)
     note = "מתוך התמציות שפורסמו, ולא מכלל התלונות שהוגשו לנציבות."
@@ -152,7 +158,7 @@ def main():
         {"icon": "🏛️", "big": f"{court_rates[-1][0]}%", "text": f"שיעור ההחלטות המוצדקות ב{COURT_NAME.get(court_rates[-1][1], court_rates[-1][1])} הוא הנמוך ביותר מבין הערכאות עם 20 החלטות לפחות ({court_rates[-1][2]} החלטות).", "note": note, "f": {"court": [court_rates[-1][1]]}},
         {"icon": "⏳", "big": str(len(delay)), "text": "החלטות עוסקות בעיכוב במתן פסק דין או החלטה, אחת הסוגיות השכיחות במאגר.", "doc": max(delay, key=lambda d: pr.get(d["id"], 0))["id"], "f": {"issue": ["עיכוב במתן פסק דין או החלטה"]}},
         {"icon": "🗣️", "big": str(top_issue_n), "text": f"החלטות מתויגות בסוגיה \"{top_issue}\", הסוגיה הנפוצה ביותר.", "f": {"issue": [top_issue]}},
-        {"icon": "📈", "big": str(peak_year), "text": f"השנה עם מספר התמציות הגבוה ביותר: {peak_n} החלטות.", "f": {"y": peak_year}},
+        {"icon": "📈", "big": str(peak_year), "text": f"השנה שבה פורסמו הכי הרבה החלטות בתלונות: {peak_n} החלטות.", "f": {"y": peak_year}},
         {"icon": "⏸️", "big": str(y2024), "text": "תמציות בלבד מ־2024: כהונת הנציב אורי שהם הסתיימה במאי 2024, ועד מאי 2025 לא כיהן נציב.", "f": {"y": 2024}},
         {"icon": "💬", "big": str(remark), "text": "החלטות הסתיימו בהערה של הנציב גם בלי קביעה שהתלונה מוצדקת: הבירור מוצה, והנציב העיר לשופט.", "f": {"outcome": ["מוצתה בהערה"]}},
         {"icon": "📜", "big": str(len(ethics)), "text": "החלטות מצטטות את כללי האתיקה לשופטים.", "f": {"law": ["כללי האתיקה לשופטים"]}},
@@ -161,23 +167,29 @@ def main():
         {"icon": "📄", "big": f"{longest['pages']} עמ'", "text": f"התמצית הארוכה במאגר: \"{longest['title']}\".", "doc": longest["id"]},
         {"icon": "🔗", "big": "מרכזית", "text": f"ההחלטה הקשורה ביותר לשאר ההחלטות במאגר: \"{leading[0]['title']}\".", "doc": leading[0]["id"]},
         {"icon": "🧩", "big": str(len(systemic)), "text": "תמציות הן בעיקרן המלצה כללית למערכת, ולא הכרעה בתלונה מסוימת.", "f": {"outcome": ["המלצה מערכתית / אחר"]}},
+        {"icon": "📚", "big": str(len(ops)), "text": f"חוות דעת שפרסמו נציבי התלונות מאז 2003; {ops_sc} מהן מתקופת הנציבה הראשונה, טובה שטרסברג־כהן.", "f": {"src": ["חוות דעת"]}},
+        {"icon": "📖", "big": str(by_src.get("ריכוז החלטות וחוות דעת", 0)), "text": "פרקים מתוך \"ריכוז החלטות וחוות דעת\" (2003–2019). כל פרק ניתן לחיפוש ומקושר לעמוד שלו בספר.", "f": {"src": ["ריכוז החלטות וחוות דעת"]}},
+        {"icon": "🧾", "big": str(by_src.get("החלטה מלאה שהותרה לפרסום", 0)), "text": "החלטות מלאות שהנציב התיר לפרסם בנוסחן המלא, ולא רק כתמצית.", "f": {"src": ["החלטה מלאה שהותרה לפרסום"]}},
     ] + [{"icon": "👤", "big": f"{c['just']}%", "text": f"שיעור ההחלטות המוצדקות (מלא או חלקי) בתקופת הנציב {c['name']} ({c['n']} החלטות מסווגות).", "note": note, "f": {"comm": [c["name"]]}} for c in comm_rates]
 
     stats = {
-        "total_unique": len(decisions), "records_on_gov_il": quality["records_on_gov_il"],
+        "total_unique": len(decisions), "total_essences": sum(1 for d in decisions if d["source"] == "essence"),
+        "records_on_gov_il": quality["records_on_gov_il"],
+        "by_source": by_src.most_common(),
         "by_year": sorted(by_year.items()),
-        "by_outcome": Counter(d["outcome"] for d in decisions).most_common(),
-        "by_court": Counter(d["court"] or "לא זוהה" for d in decisions).most_common(),
-        "by_commissioner": Counter(d["commissioner"] for d in decisions).most_common(),
+        "by_outcome": Counter(d["outcome"] for d in dec).most_common(),
+        "by_court": Counter(d["court"] or "לא זוהה" for d in dec).most_common(),
+        "by_commissioner": Counter(d["commissioner"] for d in decisions if d["commissioner"]).most_common(),
         "commissioner_rates": comm_rates, "court_rates": court_rates,
         "leading": [d["id"] for d in leading],
-        "terms": [{"name": "אליעזר ריבלין", "from": None, "to": "2018-11-15"}, {"name": "אורי שהם", "from": "2018-11-15", "to": "2024-05-11"},
+        "terms": [{"name": "טובה שטרסברג־כהן", "from": "2003-10-01", "to": "2008-07-01"}, {"name": "אליעזר גולדברג", "from": "2008-07-01", "to": "2013-09-01"},
+                  {"name": "אליעזר ריבלין", "from": "2013-09-01", "to": "2018-11-15"}, {"name": "אורי שהם", "from": "2018-11-15", "to": "2024-05-11"},
                   {"name": "תקופה ללא נציב", "from": "2024-05-11", "to": "2025-05-08"}, {"name": "אשר קולה", "from": "2025-05-08", "to": None}],
         "history": [{"when": "2002", "what": "חוק נציב תלונות הציבור על שופטים נחקק"},
                     {"when": "אוקטובר 2003", "what": "הנציבות מתחילה לפעול"},
                     {"when": "2003 – 2008", "what": "הנציבה טובה שטרסברג־כהן"},
                     {"when": "2008 – 2013", "what": "הנציב אליעזר גולדברג"},
-                    {"when": "ספטמבר 2013 – נובמבר 2018", "what": "הנציב אליעזר ריבלין (במאגר: החלטות מ־2014)"},
+                    {"when": "ספטמבר 2013 – נובמבר 2018", "what": "הנציב אליעזר ריבלין"},
                     {"when": "נובמבר 2018 – מאי 2024", "what": "הנציב אורי שהם"},
                     {"when": "מאי 2024 – מאי 2025", "what": "תקופה ללא נציב מכהן"},
                     {"when": "מאי 2025 – היום", "what": "הנציב אשר קולה"}],
@@ -188,7 +200,7 @@ def main():
     cov = quality["coverage"]
     n = len(decisions)
     quality_site = {
-        "records_on_gov_il": quality["records_on_gov_il"], "unique": n, "duplicates": quality["duplicates"],
+        "records_on_gov_il": quality["records_on_gov_il"], "unique": n, "unique_essences": quality["unique_decisions"], "duplicates": quality["duplicates"],
         "with_file": quality["with_file"],
         "fields": [
             {"field": "תאריך", "how": "מאתר gov.il (\"תאריך קבלת ההחלטה\"); בהיעדרו, התאריך שבראש המסמך", "cov": cov["date"]},
@@ -201,14 +213,26 @@ def main():
         "issues_coverage": round(100 * sum(1 for d in decisions if d["issues"]) / n),
         "laws_coverage": round(100 * sum(1 for d in decisions if d["laws"]) / n),
         "publisher_mismatch": sum(1 for d in decisions if d["publisher"]),
+        "sources": [
+            {"label": "תמצית החלטה", "n": by_src.get("תמצית החלטה", 0), "url": "https://www.gov.il/he/departments/dynamiccollectors/decision_essence",
+             "how": "553 רשומות ב־gov.il, שתי כפילויות אוחדו; שדות מובנים מלאים (ערכאה, תוצאה, נציב)"},
+            {"label": "החלטה מלאה שהותרה לפרסום", "n": by_src.get("החלטה מלאה שהותרה לפרסום", 0), "url": "https://www.gov.il/he/Departments/DynamicCollectors/authorized-decisions-db",
+             "how": "ההחלטות המלאות; ערכאה ותוצאה זוהו בכללים, הנציב לפי חתימה או נייר המכתבים"},
+            {"label": "חוות דעת", "n": by_src.get("חוות דעת", 0), "url": "https://www.gov.il/he/Departments/DynamicCollectors/opinion-ombudsman-for-judges",
+             "how": "כותרת, מספר ותאריך מ־gov.il; הנציב לפי חתימה, נייר המכתבים או תקופת הכהונה; אין תוצאה (אינה הכרעה בתלונה)"},
+            {"label": "עמדת נציב", "n": by_src.get("עמדת נציב", 0), "url": "https://www.gov.il/he/Departments/DynamicCollectors/commissioner",
+             "how": "ב־gov.il מופיע רק מספר; הכותרת נבנתה מהמשפט הפותח של המסמך"},
+            {"label": "ריכוז החלטות וחוות דעת", "n": by_src.get("ריכוז החלטות וחוות דעת", 0), "url": "https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf",
+             "how": "ספר אחד של 250 עמודים, חולק לפי תוכן העניינים הממוספר לפרקים; כל פרק מקושר לעמוד שלו"},
+        ],
     }
     json.dump(quality_site, open(os.path.join(OUT, "quality.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     with open(os.path.join(OUT, "decisions.csv"), "w", encoding="utf-8-sig", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["מזהה gov.il", "מספר תיק", "תאריך", "כותרת", "ערכאה", "תוצאה", "מקור התוצאה", "נציב", "סוגיות", "חקיקה", "נושא", "קובץ", "קישור gov.il"])
+        w.writerow(["מזהה", "סוג מסמך", "מספר", "תאריך", "כותרת", "ערכאה", "תוצאה", "מקור התוצאה", "נציב", "סוגיות", "חקיקה", "נושא", "קובץ", "קישור gov.il"])
         for d in decisions:
-            w.writerow([d["id"], d["case"], d["date"], d["title"], d["court"], d["outcome"], d["out_src"], d["commissioner"],
+            w.writerow([d["id"], d["src_label"], d["case"], d["date"], d["title"], d["court"], d["outcome"], d["out_src"], d["commissioner"],
                         "; ".join(d["issues"]), "; ".join(d["laws"]), comms[d["topic"]]["label"], d["file"], d["gov"]])
     print("site data (KB):", {f: os.path.getsize(os.path.join(OUT, f)) // 1024 for f in sorted(os.listdir(OUT))})
     for i in insights:

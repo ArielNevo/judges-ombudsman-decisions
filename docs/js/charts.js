@@ -11,6 +11,7 @@ const shortLabel = l => (l || "").split(" – ")[0];
 const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+export const TERM_COLORS = ["#8e5b3e", "#7b5cff", "#c5773f", "#2b3cff", "#9097ab", "#0e6b63"];
 export const PERSPECTIVES = [
   {id: "map", name: "מפת נושאים", sub: "דמיון בתוכן"},
   {id: "issues", name: "רשת סוגיות", sub: "מה מופיע יחד"},
@@ -173,21 +174,23 @@ function drawTime(ctx, holder, tip) {
   const {D, TOPICS, STATS, hits, color} = ctx;
   const dated = D.filter(d => d.date);
   const t = s => new Date(s).getTime();
-  const t0 = t("2014-01-01"), t1 = t("2027-01-01");
+  const Y0 = Math.min(...dated.map(d => d.year)), Y9 = Math.max(...dated.map(d => d.year));
+  const t0 = t(`${Y0}-01-01`), t1 = t(`${Y9 + 1}-01-01`);
   const rows = [...TOPICS].sort((a, b) => b.size - a.size);
   const W = 1000, rowH = 30, top = 64, left = 16, right = 190, H = top + rows.length * rowH + 40;
   const X = s => (W - right) - (t(s) - t0) / (t1 - t0) * (W - right - left);   // RTL: time flows right → left, labels on the right
   const s = svg(W, H); s.setAttribute("aria-label", "ציר זמן של ההחלטות לפי נושא, עם תקופות הכהונה של הנציבים");
-  const terms = STATS.terms, tc = ["#c5773f", "#2b3cff", "#9097ab", "#0e6b63"];
+  const terms = STATS.terms, tc = TERM_COLORS;
   terms.forEach((tr, i) => {
-    const a = X(tr.from || "2014-01-01"), b = X(tr.to || "2027-01-01");
-    el("rect", {x: b, y: 8, width: a - b, height: 22, rx: 6, fill: tc[i], "fill-opacity": i === 2 ? .25 : .85}, s);
+    const a = X(tr.from && tr.from > `${Y0}` ? tr.from : `${Y0}-01-01`), b = X(tr.to || `${Y9 + 1}-01-01`);
+    el("rect", {x: b, y: 8, width: a - b, height: 22, rx: 6, fill: tc[i], "fill-opacity": /ללא נציב/.test(tr.name) ? .25 : .85}, s);
     el("rect", {x: b, y: top - 6, width: a - b, height: rows.length * rowH + 6, fill: tc[i], "fill-opacity": .045}, s);
-    const tx = el("text", {x: (a + b) / 2, y: 24, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: i === 2 ? (dark() ? "#ddd" : "#333") : "#fff"}, s);
-    tx.textContent = a - b > 70 ? tr.name : "";
+    const tx = el("text", {x: (a + b) / 2, y: 24, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: /ללא נציב/.test(tr.name) ? (dark() ? "#ddd" : "#333") : "#fff"}, s);
+    tx.textContent = a - b > 70 ? tr.name : a - b > 34 ? tr.name.split(" ").slice(-1)[0] : "";
   });
-  for (let y = 2014; y <= 2026; y++) {
+  for (let y = Y0; y <= Y9; y++) {
     const x = X(`${y}-07-01`);
+    if ((Y9 - Y0) > 16 && y % 2) continue;
     const tx = el("text", {x, y: H - 14, "text-anchor": "middle", "font-size": 11, fill: "#888", "font-family": "IBM Plex Mono, monospace"}, s); tx.textContent = y;
     el("line", {x1: X(`${y}-01-01`), x2: X(`${y}-01-01`), y1: top - 6, y2: H - 30, stroke: "#888", "stroke-opacity": .15}, s);
   }

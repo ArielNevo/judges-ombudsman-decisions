@@ -6,6 +6,10 @@ const TOKEN_RE = /[א-תa-z0-9]+(?:["'][א-ת]+)?/g;
 export const LETTER = "[\\u05D0-\\u05EAa-zA-Z0-9]";
 const FIELD_W = [3.0, 1.6, 1.0];
 
+// Hebrew inflection endings tried after a query word (final letters folded): plural, feminine, possessive
+const SUFFIXES = ["", "ה", "ת", "ים", "ות", "ית", "יות", "יים", "י", "ו", "יו", "יה", "יהמ", "יהנ", "ני", "נו", "כ", "כמ", "כנ", "המ", "הנ", "תו", "תה", "תי", "תמ", "תנ", "ותיו", "ותיה", "ותיהמ"];
+const fold = s => s.replace(/[ךםןףץ]/g, c => ({"ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ"}[c]));
+SUFFIXES.forEach((x, i) => { SUFFIXES[i] = fold(x); });     // compare in folded form (ים → ימ)
 export const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const normalize = s => String(s || "").replace(/[֑-ׇ]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/[־–]/g, " ").toLowerCase();
 export const tokenize = s => (normalize(s).match(TOKEN_RE) || []).map(t => t.replace(/["']/g, ""));
@@ -33,10 +37,27 @@ export class Engine {
       addBase(t, t);
       if (/^[א-ת]/.test(t)) for (const p of PREFIXES) if (t.length - p.length >= 2 && t.startsWith(p)) addBase(t.slice(p.length), t);
     }
-    Object.assign(this, {post, len, avg, bases, withBody});
+    // final-letter-folded bases, for suffix matching (טרדן → טרדנית, טרדנים)
+    const fbases = new Map();
+    for (const [b, ts] of bases) { const k = fold(b); let s = fbases.get(k); if (!s) fbases.set(k, s = new Set()); ts.forEach(t => s.add(t)); }
+    Object.assign(this, {post, len, avg, bases, fbases, withBody, norm: null});
   }
 
   setTexts(texts) { this.TEXT = texts; this.build(true); }
+
+  /** normalised full text per document, for the substring safety net */
+  normTexts() {
+    if (!this.norm) this.norm = this.D.map(doc => normalize([doc.title, doc.summary, this.TEXT[doc.id] || ""].join("\n")).replace(/["']/g, ""));
+    return this.norm;
+  }
+
+  /** documents whose text contains the term anywhere, also inside a longer word ("וטרדן", "טרחןוטרדן") */
+  substring(term) {
+    const out = new Map(), t = normalize(term).replace(/["'*]/g, "");
+    if (t.length < 3) return out;
+    this.normTexts().forEach((tx, d) => { let n = 0, i = tx.indexOf(t); while (i >= 0 && n < 50) { n++; i = tx.indexOf(t, i + t.length); } if (n) out.set(d, n); });
+    return out;
+  }
 
   expand(term, opt) {
     const out = new Set();
@@ -49,6 +70,10 @@ export class Engine {
     }
     if (this.post.has(term)) out.add(term);
     if (opt.prefix && this.bases.has(term)) this.bases.get(term).forEach(t => out.add(t));
+    if (opt.suffix !== false && /^[\u05D0-\u05EA]{2,}$/.test(term)) {
+      const f = fold(term);
+      for (const suf of SUFFIXES) { const ts = this.fbases.get(f + suf); if (ts) ts.forEach(t => (opt.prefix || t.startsWith(term.slice(0, 1))) && out.add(t)); }
+    }
     if (opt.fuzzy && term.length >= 4) {
       const max = term.length >= 8 ? 2 : 1;
       for (const [b, ts] of this.bases) if (Math.abs(b.length - term.length) <= max && lev(term, b, max) <= max) ts.forEach(t => out.add(t));
@@ -142,7 +167,15 @@ export class Engine {
       const toks = this.expand(atom.v, opt);
       toks.forEach(t => hl.tokens.add(t));
       if (!toks.size) hl.missing.push(atom.v);
-      return this.scoreTokens(toks, fields);
+      const sc = this.scoreTokens(toks, fields);
+      // safety net for rare words only: a common word already has plenty of whole-word matches
+      if (opt.substring && fields.includes(2) && !atom.v.endsWith("*") && atom.v.length >= 3 && sc.size < 15) {
+        const sub = this.substring(atom.v);
+        let added = 0;
+        for (const [d, n] of sub) if (!sc.has(d)) { sc.set(d, .05 + .01 * Math.min(n, 10)); added++; }
+        if (added) { hl.subs.push(atom.v); hl.subDocs = (hl.subDocs || 0) + added; }
+      }
+      return sc;
     }
     let cand = null;
     atom.v.forEach((w, i) => {
@@ -163,7 +196,7 @@ export class Engine {
 
   /** returns {scores: Map(docIndex -> score), hl, empty, missing} */
   run(q, opt) {
-    const hl = {tokens: new Set(), phrases: [], missing: []};
+    const hl = {tokens: new Set(), phrases: [], missing: [], subs: []};
     const {groups, neg} = this.parse(q);
     let scores = null;
     if (!groups.length) scores = new Map(this.D.map((_, d) => [d, 0]));
@@ -173,13 +206,13 @@ export class Engine {
       if (scores === null) scores = gs;
       else { const nx = new Map(); for (const [d, s] of scores) if (gs.has(d)) nx.set(d, s + gs.get(d)); scores = nx; }
     }
-    for (const atom of neg) for (const d of this.evalAtom(atom, opt, {tokens: new Set(), phrases: [], missing: []}).keys()) scores.delete(d);
+    for (const atom of neg) for (const d of this.evalAtom(atom, opt, {tokens: new Set(), phrases: [], missing: [], subs: []}).keys()) scores.delete(d);
     return {scores, hl, empty: !groups.length, terms: groups.flat().filter(a => a.type === "term").map(a => a.v)};
   }
 
   /** "any word" scoring for natural-language questions: OR over content words */
   runLoose(q, opt) {
-    const hl = {tokens: new Set(), phrases: [], missing: []};
+    const hl = {tokens: new Set(), phrases: [], missing: [], subs: []};
     const words = tokenize(q).filter(w => !STOP.has(w) && w.length > 1);
     const scores = new Map();
     for (const w of words) for (const [d, s] of this.evalAtom({type: "term", v: w, field: null}, opt, hl)) scores.set(d, (scores.get(d) || 0) + s);
@@ -206,6 +239,8 @@ export function hlRegex(hl) {
   if (!hl) return null;
   const parts = [...hl.tokens].sort((a, b) => b.length - a.length).slice(0, 400).map(reEsc);
   hl.phrases.forEach(re => parts.unshift(re.source.replace(/^\(\?<!.*?\)/, "").replace(/\(\?!.*?\)$/, "")));
-  if (!parts.length) return null;
-  return new RegExp(`(?<!${LETTER})(${parts.join("|")})(?!${LETTER})`, "giu");
+  const subs = (hl.subs || []).map(reEsc);
+  if (!parts.length && !subs.length) return null;
+  const whole = parts.length ? `(?<!${LETTER})(?:${parts.join("|")})(?!${LETTER})` : "";
+  return new RegExp(`(${[whole, ...subs].filter(Boolean).join("|")})`, "giu");
 }

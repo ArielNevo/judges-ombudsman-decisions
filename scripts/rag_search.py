@@ -24,7 +24,7 @@ SITE_URL = "https://arielnevo.github.io/judges-ombudsman-decisions/"
 
 class Engine:
     def __init__(self):
-        self.rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "decisions.jsonl"), encoding="utf-8")]
+        self.rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "corpus.jsonl"), encoding="utf-8")]
         self.by_id = {r["id"]: r for r in self.rows}
         self.chunks = [json.loads(l) for l in open(os.path.join(RAG, "chunks.jsonl"), encoding="utf-8")]
         self.emb = np.load(os.path.join(RAG, "embeddings.npy"))

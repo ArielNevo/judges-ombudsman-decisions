@@ -1,0 +1,331 @@
+{
+"source": "https://www.gov.il/he/Departments/DynamicCollectors/authorized-decisions-db",
+"templateId": "2dcda275-5a17-47e6-89ee-79a7d7dd7679",
+"fetched": "2026-12-03T15:15:00.732Z",
+"total": 19,
+"results": [
+{
+"Data": {
+"date": "2026-09-09T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_430-26.pdf",
+"FileMime": "application/pdf",
+"FileSize": "380326",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "הנשיא יצחק עמית, השופט אלכס שטיין, השופטת גילה כנפי-שטייניץ, בית המשפט העליון 10.9.26"
+},
+"Description": null,
+"UrlName": "430-26-db"
+},
+{
+"Data": {
+"date": "2026-08-19T21:00:00Z",
+"file": [
+{
+"FileName": "643-26.pdf",
+"FileMime": "application/pdf",
+"FileSize": "185679",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "החלטה השופטת מיכל אגמון גונן, בית המשפט הכלכלי 20.8.26"
+},
+"Description": null,
+"UrlName": "authorized-decisions-643-26"
+},
+{
+"Data": {
+"date": "2026-06-24T21:00:00Z",
+"file": [
+{
+"FileName": "516-26.pdf",
+"FileMime": "application/pdf",
+"FileSize": "238539",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופט מיכאל קרשן, בית משפט המחוזי מרכז לוד 25.6.26"
+},
+"Description": null,
+"UrlName": "516-26"
+},
+{
+"Data": {
+"date": "2026-06-21T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_500-26.pdf",
+"FileMime": "application/pdf",
+"FileSize": "240211",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופטת יפעת מישורי, בית משפט השלום עפולה 22-06-2026"
+},
+"Description": null,
+"UrlName": "500-26"
+},
+{
+"Data": {
+"date": "2026-05-23T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_368-26.pdf",
+"FileMime": "application/pdf",
+"FileSize": "254897",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופט נעם שילו, בית המשפט לנוער פתח תקוה 24-05-2026"
+},
+"Description": null,
+"UrlName": "db-368-26"
+},
+{
+"Data": {
+"date": "2026-05-19T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_20-05-2026.pdf",
+"FileMime": "application/pdf",
+"FileSize": "415691",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופטים יצחק עמית, חאלד כבוב ויחיאל כשר, בבית המשפט העליון 20-05-2026"
+},
+"Description": null,
+"UrlName": "db-20-05-2026"
+},
+{
+"Data": {
+"date": "2026-04-19T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_678.25.pdf",
+"FileMime": "application/pdf",
+"FileSize": "1357755",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "הנשיא משה סובל, בית המשפט המחוזי ירושלים 20-04-2026"
+},
+"Description": null,
+"UrlName": "db-678-25"
+},
+{
+"Data": {
+"date": "2026-04-19T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_206.26.pdf",
+"FileMime": "application/pdf",
+"FileSize": "312344",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "הנשיא משה סובל, בית המשפט המחוזי ירושלים 20-04-2026"
+},
+"Description": null,
+"UrlName": "db-206-26"
+},
+{
+"Data": {
+"date": "2025-12-30T22:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_65-25-2.pdf",
+"FileMime": "application/pdf",
+"FileSize": "98582",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "הנשיא יצחק עמית, בית המשפט העליון 31-12-2025"
+},
+"Description": null,
+"UrlName": "db-65-25-2"
+},
+{
+"Data": {
+"date": "2025-12-30T22:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_65-25.pdf",
+"FileMime": "application/pdf",
+"FileSize": "547496",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "הנשיא יצחק עמית, בית המשפט העליון 31-12-2025"
+},
+"Description": null,
+"UrlName": "db-65-25"
+},
+{
+"Data": {
+"date": "2025-08-31T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_116.22.pdf",
+"FileMime": "application/pdf",
+"FileSize": "349600",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופטת מעין צור, בית משפט השלום חיפה החלטה משלימה 01-09-2025"
+},
+"Description": null,
+"UrlName": "db-116-22-1"
+},
+{
+"Data": {
+"date": "2025-07-30T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_310-25.pdf",
+"FileMime": "application/pdf",
+"FileSize": "646323",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופט יורם ברוזה, בית משפט השלום באר שבע 31-07-2025"
+},
+"Description": null,
+"UrlName": "db-310-25"
+},
+{
+"Data": {
+"date": "2025-06-28T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_61200-01-24.pdf",
+"FileMime": "application/pdf",
+"FileSize": "1320376",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופטת קרן וקסלר, בבית משפט השלום רחובות 29-06-2025"
+},
+"Description": null,
+"UrlName": "db-61200-01-24"
+},
+{
+"Data": {
+"date": "2025-06-23T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_437-24.pdf",
+"FileMime": "application/pdf",
+"FileSize": "143242",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופטים עוזי פוגלמן, דפנה ברק-ארז ורות רונן, בבית המשפט העליון 24-06-2025"
+},
+"Description": null,
+"UrlName": "db-437-24"
+},
+{
+"Data": {
+"date": "2022-05-02T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_134-22.pdf",
+"FileMime": "application/pdf",
+"FileSize": "147808",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופט יוחנן כהן, בית הדין האזורי לעבודה באר שבע 03-05-2022"
+},
+"Description": null,
+"UrlName": "db-134-22"
+},
+{
+"Data": {
+"date": "2022-03-23T22:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_116.22.pdf",
+"FileMime": "application/pdf",
+"FileSize": "349600",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופטת מעין צור, בית משפט השלום חיפה 24-03-2022"
+},
+"Description": null,
+"UrlName": "db-116-22-2"
+},
+{
+"Data": {
+"date": "2020-07-18T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_375-20.pdf",
+"FileMime": "application/pdf",
+"FileSize": "165458",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "הנשיאה אסתר חיות, בבית המשפט העליון 19-07-2020"
+},
+"Description": null,
+"UrlName": "db-375-20"
+},
+{
+"Data": {
+"decision": "השופטת רונית פוזננסקי-כץ בבית משפט השלום, תל אביב, 27-02-2018",
+"date": "2018-02-26T22:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_118.18.pdf",
+"FileMime": "application/pdf",
+"FileSize": "194181",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+]
+},
+"Description": null,
+"UrlName": "db-118-18"
+},
+{
+"Data": {
+"date": "2017-08-27T21:00:00Z",
+"file": [
+{
+"FileName": "authorized-decisions_361-362.17.pdf",
+"FileMime": "application/pdf",
+"FileSize": "174292",
+"Extension": "pdf",
+"DisplayName": "לצפייה בהחלטה"
+}
+],
+"decision": "השופט אסף זגורי, בבית המשפט לענייני משפחה נצרת 28-8-2017"
+},
+"Description": null,
+"UrlName": "db-361-362-17"
+}
+]
+}

@@ -232,7 +232,7 @@ def('s1', 7, null, sc => {
   const txt = h(`<div class="txt">
       <div class="rule"></div>
       <h1><span class="line"><span>נציבות תלונות הציבור</span></span><span class="line"><span>על שופטים</span></span></h1>
-      <div class="subt"><span class="num" id="s1n">0</span><span>תמציות החלטה <span class="dot">·</span> מאגר פתוח לחיפוש</span></div>
+      <div class="subt"><span class="num" id="s1n">0</span><span>מסמכים של הנציבות <span class="dot">·</span> מאגר פתוח לחיפוש</span></div>
     </div>`);
   sc.appendChild(txt);
   const rule = txt.querySelector('.rule'), lines = txt.querySelectorAll('.line>span'), subt = txt.querySelector('.subt'), n = txt.querySelector('#s1n');
@@ -640,7 +640,7 @@ window.describe = function () {
   const yrs = (S.by_year || []).slice().sort((a, b) => a[0] - b[0]);
   const peak = yrs.reduce((m, y) => (y[1] > m[1] ? y : m), [0, -1]);
   const texts = {
-    s1: `פתיחה. איור של בניין משרד המשפטים החדש, במצלמה נעה לאט. הכותרת: נציבות תלונות הציבור על שופטים. מתחתיה מונה שעולה עד ${fmt(S.total_unique)}: ${fmt(S.total_unique)} תמציות החלטה, מאגר פתוח לחיפוש.`,
+    s1: `פתיחה. איור של בניין משרד המשפטים החדש, במצלמה נעה לאט. הכותרת: נציבות תלונות הציבור על שופטים. מתחתיה מונה שעולה עד ${fmt(S.total_unique)}: ${fmt(S.total_unique)} מסמכים של הנציבות: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב ופרקי ספר ההחלטות. מאגר פתוח לחיפוש.`,
     s2: `ציר זמן: הנציבות לאורך השנים. ` + (S.history || []).map(it => {
       const com = (S.by_commissioner || []).find(([name]) => it.what.includes(name));
       return `${it.when}: ${it.what}${com ? ` (${fmt(com[1])} החלטות במאגר)` : ''}.`;

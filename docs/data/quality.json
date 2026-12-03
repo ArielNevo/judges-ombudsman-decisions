@@ -1,6 +1,7 @@
 {
  "records_on_gov_il": 553,
- "unique": 551,
+ "unique": 802,
+ "unique_essences": 551,
  "duplicates": [
   [
    "520-14",
@@ -69,7 +70,39 @@
    }
   }
  ],
- "issues_coverage": 87,
- "laws_coverage": 43,
- "publisher_mismatch": 17
+ "issues_coverage": 79,
+ "laws_coverage": 45,
+ "publisher_mismatch": 17,
+ "sources": [
+  {
+   "label": "תמצית החלטה",
+   "n": 551,
+   "url": "https://www.gov.il/he/departments/dynamiccollectors/decision_essence",
+   "how": "553 רשומות ב־gov.il, שתי כפילויות אוחדו; שדות מובנים מלאים (ערכאה, תוצאה, נציב)"
+  },
+  {
+   "label": "החלטה מלאה שהותרה לפרסום",
+   "n": 19,
+   "url": "https://www.gov.il/he/Departments/DynamicCollectors/authorized-decisions-db",
+   "how": "ההחלטות המלאות; ערכאה ותוצאה זוהו בכללים, הנציב לפי חתימה או נייר המכתבים"
+  },
+  {
+   "label": "חוות דעת",
+   "n": 90,
+   "url": "https://www.gov.il/he/Departments/DynamicCollectors/opinion-ombudsman-for-judges",
+   "how": "כותרת, מספר ותאריך מ־gov.il; הנציב לפי חתימה, נייר המכתבים או תקופת הכהונה; אין תוצאה (אינה הכרעה בתלונה)"
+  },
+  {
+   "label": "עמדת נציב",
+   "n": 33,
+   "url": "https://www.gov.il/he/Departments/DynamicCollectors/commissioner",
+   "how": "ב־gov.il מופיע רק מספר; הכותרת נבנתה מהמשפט הפותח של המסמך"
+  },
+  {
+   "label": "ריכוז החלטות וחוות דעת",
+   "n": 109,
+   "url": "https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf",
+   "how": "ספר אחד של 250 עמודים, חולק לפי תוכן העניינים הממוספר לפרקים; כל פרק מקושר לעמוד שלו"
+  }
+ ]
 }

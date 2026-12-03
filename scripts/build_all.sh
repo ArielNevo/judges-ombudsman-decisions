@@ -5,7 +5,9 @@ set -e
 cd "$(dirname "$0")/.."
 GUARD="$HOME/AI-Studio/scripts/heavy_guard.py"
 python3 -I scripts/01_download.py
-.venv/bin/python -I scripts/02_extract.py                     # text, fields, data/quality.json (uses data/manual_review.json)
+python3 -I scripts/01b_download_sources.py                    # authorized decisions, opinions, positions, the digest book
+.venv/bin/python -I scripts/02_extract.py                     # essences: text, fields, data/quality.json (uses data/manual_review.json)
+.venv/bin/python -I scripts/02b_extract_sources.py            # other sources + book sections + glued-word repair -> data/corpus.jsonl
 python3 "$GUARD" --label "judges e5-large embeddings" -- .venv/bin/python -I scripts/03_build_rag.py
 .venv/bin/python -I scripts/04_build_graph.py                 # graph, topics (names from rag/topic_names.json)
 .venv/bin/python -I scripts/05_build_site_data.py             # docs/data/*

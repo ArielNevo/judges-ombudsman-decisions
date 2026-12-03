@@ -1,10 +1,13 @@
 #!/bin/bash
 # Rebuild everything after new decisions are published. Run from the project root.
-#  1. refresh data/meta_raw.json (see README: needs a browser, gov.il blocks scripted API calls)
+#  0. refresh data/meta_raw.json (see README: needs a browser, gov.il blocks scripted API calls)
 set -e
 cd "$(dirname "$0")/.."
+GUARD="$HOME/AI-Studio/scripts/heavy_guard.py"
 python3 -I scripts/01_download.py
-.venv/bin/python -I scripts/02_extract.py
-python3 "$HOME/AI-Studio/scripts/heavy_guard.py" --label "judges-ombudsman e5 embeddings" -- .venv/bin/python -I scripts/03_build_rag.py
-.venv/bin/python -I scripts/04_build_graph.py
-.venv/bin/python -I scripts/05_build_site_data.py
+.venv/bin/python -I scripts/02_extract.py                     # text, fields, data/quality.json (uses data/manual_review.json)
+python3 "$GUARD" --label "judges e5-large embeddings" -- .venv/bin/python -I scripts/03_build_rag.py
+.venv/bin/python -I scripts/04_build_graph.py                 # graph, topics (names from rag/topic_names.json)
+.venv/bin/python -I scripts/05_build_site_data.py             # docs/data/*
+python3 "$GUARD" --label "judges web model" -- .venv/bin/python -I scripts/06_build_web_model.py   # must follow 05
+(cd video && npm install --silent && node render.mjs)          # silent video, reads docs/data/stats.json

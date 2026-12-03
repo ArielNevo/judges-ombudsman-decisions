@@ -8,8 +8,13 @@ meta = json.load(open(os.path.join(ROOT, "data", "meta_raw.json"), encoding="utf
 out_dir = os.path.join(ROOT, "docs", "files")
 os.makedirs(out_dir, exist_ok=True)
 
+# ids published twice on gov.il; their byte-identical files are not kept (see data/quality.json)
+qpath = os.path.join(ROOT, "data", "quality.json")
+DUP = {b for a, b in json.load(open(qpath, encoding="utf-8")).get("duplicates", [])} if os.path.exists(qpath) else set()
 jobs = []
 for r in meta["results"]:
+    if r["UrlName"] in DUP:
+        continue
     for i, f in enumerate(r["Data"].get("file") or []):
         ext = (f.get("Extension") or "pdf").lower()
         local = f"{r['UrlName']}{'' if i == 0 else '_' + str(i + 1)}.{ext}"

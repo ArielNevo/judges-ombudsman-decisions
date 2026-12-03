@@ -1,0 +1,13 @@
+{
+  "name": "commission-story-video",
+  "private": true,
+  "type": "module",
+  "description": "Silent Hebrew motion-graphics video for the Judges' Ombudsman decisions archive. Reads docs/data/stats.json at render time.",
+  "scripts": {
+    "render": "node render.mjs",
+    "stills": "node render.mjs --stills=1,5.6,12,20,28,40,52,62,70"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.10.0"
+  }
+}

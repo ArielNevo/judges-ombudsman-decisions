@@ -39,12 +39,9 @@ ISSUES = {
     "יחס לעורכי דין וייצוג": r"עורך הדין|עורכת הדין|באת[- ]כוח|בא[- ]כוח|ייצוג|הסנגור|הסניגור|לשכת עורכי הדין",
     "הליכים פליליים, מעצר ונאשמים": r"מעצר|עצור|אזיקים|כבילה|נאשם|כתב אישום|גזר הדין|שב\"ס|שירות בתי הסוהר",
     "דיני משפחה, קטינים ומשמורת": r"משמורת|הסדרי (?:שהות|ראייה)|מזונות|קטין|קטינה|קטינים|גירושין|תסקיר|עובדת סוציאלית|הורות",
-    "בתי הדין הרבניים": r"בית הדין הרבני|דיין|דיינים|אב\"ד|בית הדין הרבני הגדול|גט",
-    "בתי הדין השרעיים": r"שרעי|קאדי",
     "הוצאות ושכר טרחה": r"הוצאות אישיות|חיוב בהוצאות|הטלת הוצאות|שכר טרחה|הוצאות משפט",
     "מינוי בעלי תפקידים וחדלות פירעון": r"בעלי תפקידים|בעל תפקיד|חדלות פ[י]?רעון|מפרק|נאמן|כונס נכסים|כונסת נכסים|פירוק",
     "מומחים מטעם בית המשפט": r"מומחה מטעם|חוות דעת מומחה|מומחה רפואי|מומחית מטעם",
-    "תביעות קטנות": r"תביעות קטנות",
     "מזכירות, נט-המשפט ותפעול": r"מזכירות|נט[- ]?המשפט|קלדנית|קלדן|מערכת (?:ה)?מחשוב|הקלדה",
     "הנמקה וניסוח החלטות": r"הנמקה|לא נומק|ניסוח|סגנון (?:ה)?כתיבה|החלטה לקונית",
     "פומביות הדיון ופרסום": r"דלתיים סגורות|פומביות|פרסום (?:ה)?החלטה|איסור פרסום",
@@ -83,6 +80,10 @@ LAWS = {
 }
 
 
+TOPIC_NAMES_PATH = os.path.join(RAG, "topic_names.json")
+TOPIC_NAMES = json.load(open(TOPIC_NAMES_PATH, encoding="utf-8")) if os.path.exists(TOPIC_NAMES_PATH) else []
+
+
 def load():
     rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "decisions.jsonl"), encoding="utf-8")]
     chunks = [json.loads(l) for l in open(os.path.join(RAG, "chunks.jsonl"), encoding="utf-8")]
@@ -110,6 +111,9 @@ def tag(rec):
     return issues, laws
 
 
+PHRASES = None   # bigrams seen in at least 3 decisions (set in main)
+
+
 def ctfidf(groups, stemmer, surface, topn=8):
     """class-based TF-IDF: terms that characterise each group of documents (uni + bigrams)."""
     drop = STOP | DOMAIN_STOP | EXTRA_STOP
@@ -118,14 +122,15 @@ def ctfidf(groups, stemmer, surface, topn=8):
     for g, texts in groups.items():
         c = Counter()
         for tx in texts:
-            seq = []
-            for raw in tokens(tx):
-                st = stemmer(raw)
-                ok = raw not in drop and st not in drop and len(st) > 2 and not st.isdigit()
-                seq.append(st if ok else None)
-            c.update(t for t in seq if t)
-            # bigrams only from words that are adjacent in the text
-            c.update(a + " " + b for a, b in zip(seq, seq[1:]) if a and b)
+            # bigrams only from words adjacent inside one sentence/clause
+            for seg in re.split(r"[.,;:!?\n()\[\]\"״–-]+", tx):
+                seq = []
+                for raw in tokens(seg):
+                    st = stemmer(raw)
+                    ok = raw not in drop and st not in drop and len(st) > 2 and not st.isdigit()
+                    seq.append(st if ok else None)
+                c.update(t for t in seq if t)
+                c.update(a + " " + b for a, b in zip(seq, seq[1:]) if a and b)
         tf[g] = c
         df.update(set(c))
     n = len(groups)
@@ -134,7 +139,11 @@ def ctfidf(groups, stemmer, surface, topn=8):
         total = sum(c.values()) or 1
         scored = []
         for t, f in c.items():
-            if f < 3:
+            if f < 3 and n < 100:
+                continue
+            if " " in t and PHRASES is not None and t not in PHRASES:
+                continue
+            if n >= 100 and f < 2:
                 continue
             w = (f / total) * np.log(1 + n / df[t])
             if " " in t:
@@ -192,6 +201,15 @@ def main():
         surface.setdefault(s, t)
 
     groups = {ci: [(by_id[d]["title"] + " ") * 3 + (by_id[d].get("summary") or "") for d in c] for ci, c in enumerate(comms)}
+    global PHRASES
+    df_bi = Counter()
+    for r in rows:
+        bis = set()
+        for seg in re.split(r"[.,;:!?\n()\[\]\"״–-]+", r["title"] + "\n" + (r.get("body") or "")):
+            seq = [stemmer(t) for t in tokens(seg) if t not in STOP]
+            bis.update(a + " " + b for a, b in zip(seq, seq[1:]))
+        df_bi.update(bis)
+    PHRASES = {b for b, n in df_bi.items() if n >= 3}
     labels = ctfidf(groups, stemmer, surface)
     doc_kw = ctfidf({r["id"]: [r["title"] + " " + r["title"] + " " + (r.get("summary") or "") + " " + (r.get("body") or "")] for r in rows},
                     stemmer, surface, topn=6)
@@ -217,9 +235,12 @@ def main():
                           for i in issue_c if issue_c[i] >= 4)
         main_issue = enriched[-1][1] if enriched else ""
         kws = [k for k in labels[ci] if k not in main_issue][:2]
+        named = next((t for t in TOPIC_NAMES if len(set(t["signature"]) & set(central[:12])) >= 3), None)
         rep = {
             "id": ci,
-            "label": (main_issue + " – " if main_issue else "") + " · ".join(kws),
+            "label": named["name"] if named else (main_issue + " – " if main_issue else "") + " · ".join(kws),
+            "blurb": named["blurb"] if named else "",
+            "auto_label": (main_issue + " – " if main_issue else "") + " · ".join(kws),
             "main_issue": main_issue,
             "keywords": labels[ci],
             "size": len(members),
@@ -269,6 +290,8 @@ def main():
     print("communities", len(comms), [len(c) for c in comms])
     for rep in reports:
         print(rep["id"], rep["size"], rep["label"], "|", rep["top_issues"][:3])
+        for d in rep["members"][:10]:
+            print("     ", d, by_id[d]["title"][:110])
     print("graph", G.number_of_nodes(), "nodes", G.number_of_edges(), "edges")
     print("issues", Counter(i for t in tags.values() for i in t["issues"]).most_common())
     print("laws", Counter(i for t in tags.values() for i in t["laws"]).most_common())

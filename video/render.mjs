@@ -1,0 +1,129 @@
+// Renders docs/media/commission-story.{mp4,jpg,he.vtt} from scene.html.
+// Numbers are read from docs/data/stats.json at render time.
+//
+//   cd video && npm install && node render.mjs
+//
+// Options:
+//   --stills=3,15.5,40   only write PNG stills at those seconds to video/frames/ (QA)
+//   --poster=5.6         time (s) of the poster frame
+//   env CHROME_PATH, FFMPEG override the binaries.
+import puppeteer from 'puppeteer-core';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+const statsPath = path.join(root, 'docs', 'data', 'stats.json');
+const outDir = path.join(root, 'docs', 'media');
+const OUT_MP4 = path.join(outDir, 'commission-story.mp4');
+const OUT_JPG = path.join(outDir, 'commission-story.jpg');
+const OUT_VTT = path.join(outDir, 'commission-story.he.vtt');
+
+const FPS = 30, W = 1280, H = 720;
+const COLOR = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
+const MAX_MP4 = 8 * 1024 * 1024, MAX_JPG = 150 * 1024;
+
+const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
+const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const localFfmpeg = path.join(os.homedir(), '.local', 'bin', 'ffmpeg');
+const FFMPEG = process.env.FFMPEG || (fs.existsSync(localFfmpeg) ? localFfmpeg : 'ffmpeg');
+
+function run(bin, argv) {
+  return new Promise((res, rej) => {
+    const p = spawn(bin, argv, { stdio: ['ignore', 'inherit', 'inherit'] });
+    p.on('error', rej);
+    p.on('close', c => (c === 0 ? res() : rej(new Error(`${path.basename(bin)} exited ${c}`))));
+  });
+}
+const vttTime = s => { const ms = Math.round(s * 1000); const hh = Math.floor(ms / 3600000), mm = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60, mmm = ms % 1000; return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}.${String(mmm).padStart(3, '0')}`; };
+
+const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+console.log(`stats: total_unique=${stats.total_unique}, ${stats.by_year?.length} years, ${stats.by_outcome?.length} outcomes, ${stats.history?.length} history items`);
+
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ['--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none', '--disable-lcd-text'],
+  defaultViewport: { width: W, height: H, deviceScaleFactor: 1 },
+});
+try {
+  const page = await browser.newPage();
+  page.on('pageerror', e => console.error('page error:', e.message));
+  page.on('console', m => { if (m.type() === 'error') console.error('page console:', m.text()); });
+  await page.evaluateOnNewDocument(s => { window.STATS = s; }, stats);
+  await page.goto(pathToFileURL(path.join(here, 'scene.html')).href, { waitUntil: 'networkidle0', timeout: 60000 });
+  const info = await page.evaluate(() => window.sceneReady);
+  if (info.missing.length) throw new Error('fonts not loaded (network?): ' + info.missing.join(', '));
+  const duration = info.duration;
+  console.log(`scene ready, duration ${duration}s`);
+
+  const shot = async (t, opts) => {
+    await page.evaluate(tt => window.renderFrame(tt), t);
+    return Buffer.from(await page.screenshot({ optimizeForSpeed: true, captureBeyondViewport: false, ...opts }));
+  };
+
+  if (args.stills) {
+    const dir = path.join(here, 'frames');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const s of String(args.stills).split(',').map(Number)) {
+      const f = path.join(dir, `still-${s.toFixed(2)}.png`);
+      fs.writeFileSync(f, await shot(s, { type: 'png' }));
+      console.log('wrote', f);
+    }
+  } else {
+    // 1. video: pipe JPEG frames to ffmpeg
+    fs.mkdirSync(outDir, { recursive: true });
+    const tmp = OUT_MP4.replace(/\.mp4$/, '.tmp.mp4');
+    const encode = (extra) => ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
+      '-an', '-vf', 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p', ...COLOR,
+      '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', ...extra,
+      '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.0', '-r', String(FPS), '-movflags', '+faststart', tmp];
+    const ff = spawn(FFMPEG, encode(['-crf', '21', '-maxrate', '2400k', '-bufsize', '4800k']), { stdio: ['pipe', 'inherit', 'inherit'] });
+    const done = new Promise((res, rej) => { ff.on('error', rej); ff.on('close', c => (c === 0 ? res() : rej(new Error('ffmpeg exited ' + c)))); });
+    const N = Math.round(duration * FPS);
+    const t0 = Date.now();
+    for (let i = 0; i < N; i++) {
+      const buf = await shot(i / FPS, { type: 'jpeg', quality: 94 });
+      if (!ff.stdin.write(buf)) await once(ff.stdin, 'drain');
+      if (i % 150 === 0) process.stdout.write(`\rframe ${i}/${N} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+    }
+    ff.stdin.end();
+    await done;
+    process.stdout.write(`\rframes ${N}/${N} in ${((Date.now() - t0) / 1000).toFixed(0)}s\n`);
+    let size = fs.statSync(tmp).size;
+    if (size > MAX_MP4) {
+      // re-encode to a bitrate that fits under the size target (two-pass)
+      const kbps = Math.floor((7.6 * 8 * 1024) / duration);
+      console.log(`mp4 ${(size / 1048576).toFixed(2)} MB > 8 MB, re-encoding at ${kbps}k`);
+      const src = tmp.replace(/\.tmp\.mp4$/, '.src.mp4');
+      fs.renameSync(tmp, src);
+      const passlog = path.join(os.tmpdir(), 'commission-story-pass');
+      const common = ['-y', '-loglevel', 'error', '-i', src, '-an', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-b:v', `${kbps}k`, ...COLOR, '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.0', '-passlogfile', passlog];
+      await run(FFMPEG, [...common, '-pass', '1', '-f', 'mp4', os.platform() === 'win32' ? 'NUL' : '/dev/null']);
+      await run(FFMPEG, [...common, '-pass', '2', '-movflags', '+faststart', tmp]);
+      fs.rmSync(src);
+      size = fs.statSync(tmp).size;
+    }
+    fs.renameSync(tmp, OUT_MP4);
+    console.log(`wrote ${OUT_MP4} (${(size / 1048576).toFixed(2)} MB)`);
+
+    // 2. poster
+    const posterT = Number(args.poster ?? 5.6);
+    let q = 88, jpg;
+    do { jpg = await shot(posterT, { type: 'jpeg', quality: q }); q -= 6; } while (jpg.length > MAX_JPG && q > 30);
+    fs.writeFileSync(OUT_JPG, jpg);
+    console.log(`wrote ${OUT_JPG} (${(jpg.length / 1024).toFixed(0)} KB, q=${q + 6})`);
+
+    // 3. WebVTT descriptions (one cue per scene)
+    const cues = await page.evaluate(() => window.describe());
+    const vtt = 'WEBVTT\n\n' + cues.map((c, i) => `${i + 1}\n${vttTime(c.start)} --> ${vttTime(c.end)}\n${c.text}\n`).join('\n');
+    fs.writeFileSync(OUT_VTT, vtt);
+    console.log(`wrote ${OUT_VTT} (${cues.length} cues)`);
+  }
+} finally {
+  await browser.close();
+}

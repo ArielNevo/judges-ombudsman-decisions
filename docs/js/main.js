@@ -301,6 +301,7 @@ function setView(v, push = true) {
     $$(".view").forEach(s => s.hidden = s.id !== "view-" + v);
     if (v === "insights") drawPerspective();
     if (v === "quality") renderQuality();
+    if (v === "about") playLogo();
     observeReveal();
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
   };
@@ -343,6 +344,14 @@ function renderTopics() {
   }).join("");
 }
 
+/* inline the animated SVG logo each time About opens, so its animation plays from the start */
+let logoSvg = null;
+async function playLogo() {
+  const box = $("#an-logo"); if (!box) return;
+  logoSvg ??= await fetch("media/ariel-nevo-logo.svg").then(r => r.text()).catch(() => null);
+  if (logoSvg) box.innerHTML = logoSvg;
+}
+
 let Q = null;
 async function renderQuality() {
   if (!Q) Q = await fetch("data/quality.json").then(r => r.json());
@@ -365,7 +374,7 @@ async function renderQuality() {
     <h3>מה כדאי לדעת</h3>
     <ul>
       <li><b>כפילויות:</b> ${Q.duplicates.map(([a, b]) => `${esc(a)} ו־${esc(b)}`).join("; ")} הן אותה החלטה שפורסמה פעמיים. הן אוחדו, והמזהה השני נשמר ככינוי.</li>
-      <li><b>נציב:</b> נקבע לפי החתימה בסוף ההחלטה, ובהיעדרה לפי תקופת הכהונה ביום ההחלטה (ריבלין עד נובמבר 2018, שהם עד 11.5.2024, ללא נציב עד מאי 2025, קולה מאז). נייר המכתבים לא משמש לכך: חלק מהתמציות של החלטות קודמות הודפסו על נייר המכתבים של הנציב הבא.</li>
+      <li><b>נציב:</b> נקבע לפי החתימה בסוף ההחלטה, ובהיעדרה לפי תקופת הכהונה ביום ההחלטה (ריבלין עד נובמבר 2018, שהם עד מאי 2024, ללא נציב עד מאי 2025, קולה מאז). נייר המכתבים לא משמש לכך: חלק מהתמציות של החלטות קודמות הודפסו על נייר המכתבים של הנציב הבא.</li>
       <li><b>תאריך:</b> "תאריך קבלת ההחלטה" כפי שפורסם ב־gov.il. בשלוש החלטות בלי תאריך באתר נלקח התאריך שבראש המסמך.</li>
       <li><b>מספר תיק:</b> מוצג בפורמט NNN/YY. כשהוא נקרא מהמסמך נבדק שהשנה בו תואמת את שנת ההחלטה; אחרת נגזר ממזהה gov.il, שיש בו כמה תבניות שונות.</li>
       <li><b>טקסט:</b> שוחזר לפי מיקום האותיות בעמוד, כדי לתקן ניקוד ומילים שבורות. בחלק מהקבצים הישנים הספרות מקודדות בגופן שגוי ולכן מספרים עלולים להשתבש; זה לא נפתר.</li>

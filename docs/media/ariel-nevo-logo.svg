@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="anl" viewBox="0 0 640 540" role="img" aria-label="Ariel Nevo: Data, Insight, Decision, Impact">
+<style>
+  #anl .bg{fill:#fbf6ef}
+  #anl .ink{fill:#0b1a3a} #anl .inks{stroke:#0b1a3a}
+  #anl .line{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:520;stroke-dashoffset:520;animation:anl-draw 1.6s cubic-bezier(.2,.8,.2,1) forwards}
+  #anl .blue{stroke:#2b3cff}
+  #anl .dark{stroke:#0b1a3a}
+  #anl .packet{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:14 506;animation:anl-flow 3.2s linear infinite}
+  #anl .packet.blue{stroke:#7fb0ff} #anl .packet.dark{stroke:#f2a65a}
+  #anl .node{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:anl-pop .7s cubic-bezier(.34,1.56,.64,1) forwards}
+  #anl .halo{transform-box:fill-box;transform-origin:center;fill:none;stroke:#c5773f;stroke-width:4;opacity:0;animation:anl-halo 2.6s ease-out 1.8s infinite}
+  #anl .tile{transform-box:fill-box;transform-origin:center bottom;opacity:0;animation:anl-rise .8s cubic-bezier(.2,.8,.2,1) forwards, anl-bob 5s ease-in-out infinite}
+  #anl .t1{animation-delay:1.1s,2.4s} #anl .t2{animation-delay:1.25s,2.9s} #anl .t3{animation-delay:1.4s,3.4s} #anl .t4{animation-delay:1.55s,3.9s}
+  #anl .lab{font:700 21px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:4px;fill:#2a2f3a;opacity:0;animation:anl-fade .8s ease forwards}
+  #anl .word{font:900 70px/1 "Heebo","Segoe UI",Arial,sans-serif}
+  #anl .arc{fill:none;stroke:#2b3cff;stroke-width:4;stroke-dasharray:420;stroke-dashoffset:420;animation:anl-draw 1.4s ease 1.9s forwards}
+  #anl .dot{fill:#2b3cff;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:anl-pop .5s ease 2.6s forwards}
+  @keyframes anl-draw{to{stroke-dashoffset:0}}
+  @keyframes anl-flow{from{stroke-dashoffset:520}to{stroke-dashoffset:0}}
+  @keyframes anl-pop{to{transform:scale(1)}}
+  @keyframes anl-halo{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+  @keyframes anl-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+  @keyframes anl-bob{0%,100%{transform:none}50%{transform:translateY(-6px)}}
+  @keyframes anl-fade{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){
+  #anl .line,#anl .arc{stroke-dashoffset:0;animation:none} #anl .packet, #anl .halo{display:none}
+  #anl .node,#anl .dot{transform:none;animation:none} #anl .tile, #anl .lab{opacity:1;animation:none}
+  }
+</style>
+<rect class="bg" width="640" height="540" rx="36"/>
+
+<!-- network -->
+<path class="line blue" d="M152 112 C 210 112, 222 178, 282 182"/>
+<path class="line blue" style="animation-delay:.15s" d="M488 112 C 430 112, 418 178, 358 182"/>
+<path class="line dark" style="animation-delay:.3s" d="M150 222 C 205 240, 238 190, 282 196"/>
+<path class="line dark" style="animation-delay:.4s" d="M490 222 C 435 240, 402 190, 358 196"/>
+<path class="line dark" style="animation-delay:.5s" d="M140 292 C 210 292, 250 250, 296 218"/>
+<path class="line dark" style="animation-delay:.6s" d="M500 292 C 430 292, 390 250, 344 218"/>
+<path class="line dark" style="animation-delay:.7s" d="M320 226 L 320 284"/>
+<path class="line dark" style="animation-delay:.2s" d="M118 146 L 118 196"/>
+<path class="line dark" style="animation-delay:.25s" d="M522 146 L 522 196"/>
+
+<path class="packet blue" style="animation-delay:1.7s" d="M152 112 C 210 112, 222 178, 282 182"/>
+<path class="packet blue" style="animation-delay:2.3s" d="M488 112 C 430 112, 418 178, 358 182"/>
+<path class="packet dark" style="animation-delay:2.0s" d="M140 292 C 210 292, 250 250, 296 218"/>
+<path class="packet dark" style="animation-delay:2.7s" d="M500 292 C 430 292, 390 250, 344 218"/>
+
+<!-- people -->
+<g class="node" style="animation-delay:.05s"><circle cx="118" cy="112" r="34" fill="#fbf6ef" class="inks" stroke-width="6"/><circle cx="118" cy="101" r="8" class="ink"/><path d="M101 128 a17 13 0 0 1 34 0" fill="none" class="inks" stroke-width="6" stroke-linecap="round"/></g>
+<g class="node" style="animation-delay:.15s"><circle cx="522" cy="112" r="34" fill="#fbf6ef" class="inks" stroke-width="6"/><circle cx="522" cy="101" r="8" class="ink"/><path d="M505 128 a17 13 0 0 1 34 0" fill="none" class="inks" stroke-width="6" stroke-linecap="round"/></g>
+<circle class="halo" cx="320" cy="190" r="40"/>
+<g class="node" style="animation-delay:.3s"><circle cx="320" cy="190" r="40" fill="#fbf6ef" stroke="#c5773f" stroke-width="8"/><circle cx="320" cy="177" r="9" class="ink"/><path d="M300 208 a20 15 0 0 1 40 0" fill="none" class="inks" stroke-width="7" stroke-linecap="round"/></g>
+<g class="node" style="animation-delay:.45s"><circle cx="118" cy="222" r="16" fill="#fbf6ef" class="inks" stroke-width="6"/></g>
+<g class="node" style="animation-delay:.5s"><circle cx="522" cy="222" r="16" fill="#fbf6ef" class="inks" stroke-width="6"/></g>
+<g class="node" style="animation-delay:.6s"><circle cx="122" cy="292" r="19" class="ink"/></g>
+<g class="node" style="animation-delay:.7s"><circle cx="320" cy="298" r="19" class="ink"/></g>
+<g class="node" style="animation-delay:.8s"><circle cx="518" cy="292" r="19" class="ink"/></g>
+
+<!-- name tiles -->
+<g class="tile t1"><rect x="38" y="362" width="132" height="100" rx="16" fill="#a8cff2"/><text x="104" y="436" text-anchor="middle" class="word" fill="#0b1a3a">Ar</text></g>
+<g class="tile t2"><rect x="178" y="362" width="132" height="100" rx="16" fill="#b5ebd5"/><text x="244" y="436" text-anchor="middle" class="word" fill="#0b1a3a">Iel</text></g>
+<g class="tile t3"><rect x="318" y="362" width="132" height="100" rx="16" fill="#0e6b63"/><text x="384" y="436" text-anchor="middle" class="word" fill="#fff">Ne</text></g>
+<g class="tile t4"><rect x="458" y="362" width="132" height="100" rx="16" fill="#c5773f"/><text x="524" y="436" text-anchor="middle" class="word" fill="#fff">vo</text></g>
+<path class="arc" d="M90 362 C 110 318, 200 318, 222 362"/>
+<circle class="dot" cx="90" cy="362" r="7"/><circle class="dot" cx="222" cy="362" r="7"/>
+
+<text class="lab" x="104" y="500" text-anchor="middle" style="animation-delay:2.0s">DATA</text>
+<text class="lab" x="244" y="500" text-anchor="middle" style="animation-delay:2.2s">INSIGHT</text>
+<text class="lab" x="384" y="500" text-anchor="middle" style="animation-delay:2.4s">DECISION</text>
+<text class="lab" x="524" y="500" text-anchor="middle" style="animation-delay:2.6s">IMPACT</text>
+</svg>

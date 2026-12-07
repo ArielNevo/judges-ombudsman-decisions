@@ -1,6 +1,6 @@
 {
  "records_on_gov_il": 553,
- "unique": 802,
+ "unique": 1852,
  "unique_essences": 551,
  "duplicates": [
   [
@@ -26,9 +26,9 @@
    "field": "מספר תיק",
    "how": "שורת \"מספרנו\" בראש המסמך; אחרת נגזר מהמזהה ב־gov.il",
    "cov": {
-    "letterhead": 389,
-    "gov.il id": 146,
-    "חסר": 16
+    "letterhead": 455,
+    "gov.il id": 88,
+    "חסר": 8
    }
   },
   {
@@ -45,8 +45,8 @@
    "cov": {
     "docket line": 469,
     "manual review": 52,
-    "title/summary": 28,
-    "לא זוהה": 1,
+    "title/summary": 27,
+    "לא זוהה": 2,
     "title": 1
    }
   },
@@ -70,8 +70,8 @@
    }
   }
  ],
- "issues_coverage": 79,
- "laws_coverage": 45,
+ "issues_coverage": 57,
+ "laws_coverage": 37,
  "publisher_mismatch": 17,
  "sources": [
   {
@@ -103,6 +103,12 @@
    "n": 109,
    "url": "https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf",
    "how": "ספר אחד של 250 עמודים, חולק לפי תוכן העניינים הממוספר לפרקים; כל פרק מקושר לעמוד שלו"
+  },
+  {
+   "label": "דוח שנתי",
+   "n": 1050,
+   "url": "https://www.gov.il/he/pages/account",
+   "how": "22 דוחות (2003–2025), חולקו לפרקים לפי הכותרות. בדוחות 2004–2013 הטקסט נכתב בגופן עברי ישן ופוענח מחדש. הנתונים הרשמיים לכל שנה נקראו מהדוחות, ו־595 הציטוטים שמאחוריהם נבדקו מול עמודי הדוחות"
   }
  ]
 }

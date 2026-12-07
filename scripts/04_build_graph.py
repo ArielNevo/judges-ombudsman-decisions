@@ -162,15 +162,29 @@ def ctfidf(groups, stemmer, surface, topn=8):
 
 
 def main():
-    rows, chunks, emb = load()
+    all_rows, chunks, emb = load()
+    all_by_id = {r["id"]: r for r in all_rows}
+    all_ids, all_dv = doc_vectors(all_rows, chunks, emb)
+    np.save(os.path.join(RAG, "doc_embeddings.npy"), all_dv)
+    json.dump(all_ids, open(os.path.join(RAG, "doc_ids.json"), "w"))
+    # Annual-report sections are searchable and get neighbours, but the topic map, the topics and the
+    # keyword statistics are built from decisions, opinions and positions only: 1,000 long report sections
+    # would otherwise swamp the clusters.
+    core = np.array([r["source"] != "reports" for r in all_rows])
+    rows = [r for r in all_rows if r["source"] != "reports"]
+    extra = [r for r in all_rows if r["source"] == "reports"]
     by_id = {r["id"]: r for r in rows}
-    ids, dv = doc_vectors(rows, chunks, emb)
-    np.save(os.path.join(RAG, "doc_embeddings.npy"), dv)
-    json.dump(ids, open(os.path.join(RAG, "doc_ids.json"), "w"))
+    ids, dv = [d for d, c in zip(all_ids, core) if c], all_dv[core]
 
     sim = dv @ dv.T
     np.fill_diagonal(sim, -1)
     similar = {}
+    xsim = all_dv[~core] @ all_dv.T
+    xids = [d for d, c in zip(all_ids, core) if not c]
+    for i, d in enumerate(xids):
+        xsim[i, all_ids.index(d)] = -1
+        top = np.argsort(-xsim[i])[:K]
+        similar[d] = [[all_ids[j], round(float(xsim[i, j]), 4)] for j in top]
     knn = nx.Graph()
     knn.add_nodes_from(ids)
     for i, d in enumerate(ids):
@@ -218,6 +232,14 @@ def main():
     for r in rows:
         issues, laws = tag(r)
         tags[r["id"]] = {"issues": issues, "laws": laws, "keywords": doc_kw.get(r["id"], []), "community": comm_of[r["id"]]}
+    if extra:
+        # report sections: issues/laws from the title and opening only (a long chapter mentions everything)
+        x_kw = ctfidf({r["id"]: [r["title"] + " " + r["title"] + " " + (r.get("body") or "")[:6000]] for r in extra},
+                      stemmer, surface, topn=6)
+        for r in extra:
+            issues, laws = tag({**r, "text": (r.get("title") or "") + "\n" + (r.get("text") or "")[:1500],
+                                "body": (r.get("body") or "")[:1500], "summary": r.get("summary") or ""})
+            tags[r["id"]] = {"issues": issues, "laws": laws, "keywords": x_kw.get(r["id"], []), "community": None}
 
     idx = {d: i for i, d in enumerate(ids)}
     reports, cents = [], []
@@ -278,6 +300,14 @@ def main():
             G.add_edge(f"doc:{d}", nid, rel=rel)
     for a, b, e in knn.edges(data=True):
         G.add_edge(f"doc:{a}", f"doc:{b}", rel="similar_to", weight=round(e["weight"], 4))
+    for r in extra:                           # report sections: own node type, linked to issues and neighbours
+        d = r["id"]
+        G.add_node(f"doc:{d}", type="report_section", label=r["title"], date=r.get("date") or "", year=r.get("year") or 0)
+        for i in tags[d]["issues"]:
+            G.add_node(f"issue:{i}", type="issue", label=i) if f"issue:{i}" not in G else None
+            G.add_edge(f"doc:{d}", f"issue:{i}", rel="raises_issue")
+        for o, w in similar[d][:4]:
+            G.add_edge(f"doc:{d}", f"doc:{o}", rel="similar_to", weight=w)
     json.dump(nx.node_link_data(G, edges="edges"), open(os.path.join(RAG, "graph.json"), "w", encoding="utf-8"), ensure_ascii=False)
     ctrl = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
     for _, data in G.nodes(data=True):

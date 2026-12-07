@@ -51,18 +51,57 @@ def _line_text(chars):
     return s
 
 
-def page_lines(page):
+LEGACY_DIGITS = set("∞±≤≥¥\u00b5\u03bc∂∑∏π")   # 0-9 of the legacy font, as Mac Roman
+
+
+def _legacy_char(ch):
+    """Old reports (2004-2013) were typeset with a legacy Hebrew font: Windows-1255 bytes that the PDF exposes as
+    Mac Roman characters ("˙Â·Èˆ‰"). Hebrew letters sit at 0xE0-0xFA, digits and ASCII punctuation at 0xA0-0xBF
+    (ASCII + 0x80). Returns the decoded character, or None if ch is not part of that encoding."""
+    ch = {"\u03bc": "\u00b5", "\u2126": "\u03a9"}.get(ch, ch)   # PDFs give Greek mu / ohm for Mac Roman 0xB5 / 0xBD
+    try:
+        b = ch.encode("mac_roman")[0]
+    except (UnicodeEncodeError, IndexError):
+        return None
+    if ord(ch) < 0x80:
+        return None
+    if 0xE0 <= b <= 0xFA:
+        return chr(0x05D0 + b - 0xE0)
+    if 0xA0 <= b <= 0xBF:
+        return chr(b - 0x80)
+    return None
+
+
+def page_lines(page, digit_fixes=None):
     raw = page.get_text("rawdict")
     lines = []
+    # fonts that carry the legacy encoding: any span in them with 3+ decodable glyphs and no real Hebrew
+    legacy_fonts = set()
+    for b in raw["blocks"]:
+        for l in b.get("lines", []):
+            for sp in l["spans"]:
+                cs = [c["c"] for c in sp["chars"]]
+                if sum(1 for ch in cs if _legacy_char(ch)) >= 3 and not any("\u05d0" <= ch <= "\u05ea" for ch in cs):
+                    legacy_fonts.add(sp["font"])
     for b in raw["blocks"]:
         if b.get("type") != 0:
             continue
         for l in b["lines"]:
             chars = []
             for sp in l["spans"]:
+                cs = [c["c"] for c in sp["chars"] if not c["c"].isspace()]
+                legacy = sp["font"] in legacy_fonts or (cs and all(ch in LEGACY_DIGITS for ch in cs))
                 for c in sp["chars"]:
                     x0, y0, x1, y1 = c["bbox"]
-                    chars.append((x0, x1, c["c"], sp["size"], (y0 + y1) / 2))
+                    ch = c["c"]
+                    if legacy:
+                        ch = _legacy_char(ch) or ch
+                        ch = {"(": ")", ")": "("}.get(ch, ch)   # that font draws brackets mirrored
+                    if digit_fixes and ch.isdigit():
+                        ch = digit_fixes.get((round(x0, 1), round(y0, 1)), ch)
+                    if ord(ch) < 32:
+                        ch = " "                                   # legacy fonts use control codes as word spaces
+                    chars.append((x0, x1, ch, sp["size"], (y0 + y1) / 2))
             if chars:
                 lines.append(chars)
     # PyMuPDF sometimes splits one visual line into several "lines": merge by baseline.
@@ -82,9 +121,40 @@ def page_lines(page):
     return out
 
 
+def _broken_digit_fonts(doc):
+    """Fonts whose ToUnicode table maps digits inconsistently (one digit -> several glyphs). Seen in the
+    2003 interim report: "2003" came out as "3002". In those subset fonts the glyph ids are the standard
+    ones ('0' = 19 ... '9' = 28), so the digit can be read from the glyph id instead."""
+    from collections import defaultdict
+    seen = defaultdict(lambda: defaultdict(set))
+    for page in doc:
+        for sp in page.get_texttrace():
+            for ch in sp["chars"]:
+                if 48 <= ch[0] <= 57:
+                    seen[sp["font"]][ch[0]].add(ch[1])
+    broken = set()
+    for font, m in seen.items():
+        gids = [g for v in m.values() for g in v]
+        if any(len(v) > 1 for v in m.values()) and sum(17 <= g <= 28 for g in gids) >= 0.9 * len(gids):
+            broken.add(font)
+    return broken
+
+
+def _gid_digit_fixes(page, broken):
+    fixes = {}
+    for sp in page.get_texttrace():
+        if sp["font"] not in broken:
+            continue
+        for ch in sp["chars"]:
+            if 48 <= ch[0] <= 57 and 17 <= ch[1] <= 28:      # standard order: . / 0 1 ... 9
+                fixes[(round(ch[3][0], 1), round(ch[3][1], 1))] = "./0123456789"[ch[1] - 17]
+    return fixes
+
+
 def pdf_lines(path):
     doc = pymupdf.open(path)
+    broken = _broken_digit_fonts(doc)
     pages = []
     for p in doc:
-        pages.append(page_lines(p))
+        pages.append(page_lines(p, _gid_digit_fixes(p, broken) if broken else None))
     return pages, doc.page_count

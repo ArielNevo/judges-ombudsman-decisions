@@ -40,9 +40,9 @@
    "טקסט ההחלטה": 3
   },
   "case_no": {
-   "letterhead": 389,
-   "gov.il id": 146,
-   "חסר": 16
+   "letterhead": 455,
+   "gov.il id": 88,
+   "חסר": 8
   },
   "commissioner": {
    "term dates": 201,
@@ -51,8 +51,8 @@
   "court": {
    "docket line": 469,
    "manual review": 52,
-   "title/summary": 28,
-   "לא זוהה": 1,
+   "title/summary": 27,
+   "לא זוהה": 2,
    "title": 1
   },
   "outcome": {

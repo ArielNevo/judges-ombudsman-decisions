@@ -6,7 +6,7 @@
 /* Pages caches index.html for ~10 minutes and it cannot carry a version in its own URL.
    Ask the server (no cache) which release is live; if this page is older, reload it under a fresh URL. */
 (function () {
-  var REL = "5";
+  var REL = "6";
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
     if (!v || v.rel === REL) return;
     var u = new URL(location.href); if (u.searchParams.get("rel") === v.rel) return;
@@ -16,11 +16,11 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>שאלו את הנציבות · מאגר ההחלטות וחוות הדעת של נציבות תלונות הציבור על שופטים</title>
-<meta name="description" content="כ־800 מסמכים של נציבות תלונות הציבור על שופטים: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב וספר ריכוז ההחלטות. חיפוש חכם בשפה חופשית שרץ בדפדפן, סינון, מפות ותובנות. פרויקט של יחידת ה־CDO במשרד המשפטים.">
+<meta name="description" content="כ־1,850 מסמכים ופרקים של נציבות תלונות הציבור על שופטים: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות ו־22 הדוחות השנתיים. חיפוש חכם בשפה חופשית שרץ בדפדפן, סינון, מפות ותובנות. פרויקט של יחידת ה־CDO במשרד המשפטים.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
 <meta property="og:title" content="שאלו את הנציבות · מאגר ההחלטות וחוות הדעת">
-<meta property="og:description" content="חיפוש חכם, מפות ותובנות בהחלטות, בחוות הדעת ובעמדות של נציבות תלונות הציבור על שופטים.">
+<meta property="og:description" content="חיפוש חכם, מפות ותובנות בהחלטות, בחוות הדעת, בעמדות ובדוחות השנתיים של נציבות תלונות הציבור על שופטים.">
 <meta property="og:image" content="https://arielnevo.github.io/judges-ombudsman-decisions/media/og.jpg">
 <meta property="og:url" content="https://arielnevo.github.io/judges-ombudsman-decisions/">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,7 +28,7 @@
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@300..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -69,8 +69,8 @@
     <canvas id="net" aria-hidden="true"></canvas>
     <div class="hero-in">
       <span class="eyebrow"><i></i> חיפוש חכם שרץ בדפדפן שלכם · בלי שרת ובלי עלות</span>
-      <h1>שאלו את <span class="grad">מאגר הנציבות</span><br>החלטות, חוות דעת ועמדות</h1>
-      <p class="lead">כל מה שפרסמה נציבות תלונות הציבור על שופטים, במקום אחד: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב וספר ריכוז ההחלטות. כתבו שאלה בשפה חופשית, ומודל שפה קטן שמאוחסן באתר יחזיר את המסמכים והקטעים הרלוונטיים, עם הפניה למקור.</p>
+      <h1>שאלו את <span class="grad">מאגר הנציבות</span><br>החלטות, חוות דעת ודוחות</h1>
+      <p class="lead">כל מה שפרסמה נציבות תלונות הציבור על שופטים, במקום אחד: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות ופרקי 22 הדוחות השנתיים. כתבו שאלה בשפה חופשית, ומודל שפה קטן שמאוחסן באתר יחזיר את המסמכים והקטעים הרלוונטיים, עם הפניה למקור.</p>
       <form id="qform" class="prompt" role="search" autocomplete="off">
         <div class="prompt-in">
           <label for="q" class="sr">שאלה או מילות חיפוש</label>
@@ -86,11 +86,8 @@
           <button type="button" role="radio" aria-checked="false" data-mode="exact">מילים מדויקות</button>
         </div>
         <span id="model-state" class="model-state" aria-live="polite"><i class="dot"></i><span>המודל ייטען בחיפוש הראשון</span><span class="bar-mini" hidden><i></i></span></span>
-        <button type="button" id="syntax-btn" class="link" style="color:#cfd3e6">תחביר מתקדם</button>
-      </div>
-      <div id="syntax" class="notice" style="text-align:start;margin-top:12px;color:var(--ink)" hidden>
-        <b>מילים מדויקות:</b> <code>"צירוף מדויק"</code> · <code>מילה1 OR מילה2</code> · <code>-מילה</code> להחרגה · <code>הקלט*</code> · <code>כותרת:מילה</code> · <code>#588-26</code> מעבר להחלטה.
-        אופרטורים מעבירים אוטומטית לחיפוש מילים מדויקות.
+        <button type="button" id="morph-btn" class="morph on" aria-pressed="true" aria-label="חיפוש מורפולוגי" title="מוצא גם צורות אחרות של המילה: ההומור, בהומור, הומוריסטי"><i aria-hidden="true"></i>חיפוש מורפולוגי</button>
+        <button type="button" id="syntax-btn" class="guide-btn" aria-haspopup="dialog"><span aria-hidden="true">?</span>מדריך חיפוש ותחביר מתקדם</button>
       </div>
       <div class="suggest" id="suggest"></div>
       <div class="counters" id="counters"></div>
@@ -154,8 +151,14 @@
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">מפות ותובנות</span>
-      <h2>חמש נקודות מבט על מסמכי הנציבות</h2>
-      <p>כל מבט מסדר את אותן החלטות אחרת: לפי דמיון בתוכן, לפי סוגיות שמופיעות יחד, לאורך זמן, לפי ערכאה ותוצאה, ולפי הזרימה מהנציב לתוצאה. החיפוש והסינון הנוכחיים מודגשים בכל מבט.</p>
+      <h2>מהדוחות השנתיים ועד המסמך הבודד</h2>
+      <p>קודם התמונה המלאה: הנתונים הרשמיים על כל התלונות, מתוך הדוחות השנתיים. אחריה חמש נקודות מבט על המסמכים שפורסמו: לפי דמיון בתוכן, לפי סוגיות שמופיעות יחד, לאורך זמן, לפי ערכאה ותוצאה, ולפי הזרימה מהנציב לתוצאה.</p>
+    </div>
+    <section class="official" id="official" aria-label="נתונים רשמיים מהדוחות השנתיים"></section>
+    <div class="persp-head">
+      <span class="kicker">המסמכים שפורסמו</span>
+      <h3>חמש נקודות מבט על המאגר</h3>
+      <p>הפילוחים כאן מתארים את ההחלטות, חוות הדעת והעמדות שפורסמו ב־gov.il, ולא את כלל התלונות. החיפוש והסינון הנוכחיים מודגשים בכל מבט.</p>
     </div>
     <div class="persp" role="tablist" id="persp"></div>
     <div class="viz-grid">
@@ -296,20 +299,21 @@
     </div>
 
     <div class="pillars reveal">
-      <div><b>נתונים פתוחים</b><span>חמישה מקורות רשמיים ב־gov.il, עם הקבצים המקוריים</span></div>
+      <div><b>נתונים פתוחים</b><span>שישה מקורות רשמיים ב־gov.il, עם הקבצים המקוריים</span></div>
       <div><b>חיפוש חכם בדפדפן</b><span>מודל שפה קטן שמאוחסן באתר; אין שרת ואין עלות לשאילתה</span></div>
       <div><b>שקיפות</b><span>כל שדה מתועד: מאיפה נלקח, איך זוהה, ומה כיסויו</span></div>
       <div><b>קוד פתוח</b><span>כל שלבי הבנייה זמינים ב־GitHub וניתנים לשחזור</span></div>
     </div>
 
     <h3>מה יש במאגר</h3>
-    <p>המאגר מאחד את כל מה שפרסמה נציבות תלונות הציבור על שופטים בחמישה מקורות באתר gov.il:</p>
+    <p>המאגר מאחד את כל מה שפרסמה נציבות תלונות הציבור על שופטים בשישה מקורות באתר gov.il:</p>
     <ul>
       <li><a href="https://www.gov.il/he/departments/dynamiccollectors/decision_essence" target="_blank" rel="noopener">תמציות החלטה</a>: 553 רשומות, שהן 551 החלטות ייחודיות (שתי החלטות פורסמו פעמיים).</li>
       <li><a href="https://www.gov.il/he/Departments/DynamicCollectors/authorized-decisions-db" target="_blank" rel="noopener">החלטות הנציב בתלונות שהותרו לפרסום</a>: 19 החלטות בנוסחן המלא.</li>
       <li><a href="https://www.gov.il/he/Departments/DynamicCollectors/opinion-ombudsman-for-judges" target="_blank" rel="noopener">חוות דעת שפרסמה הנציבות</a>: 90 חוות דעת, מ־2003 ואילך.</li>
       <li><a href="https://www.gov.il/he/Departments/DynamicCollectors/commissioner" target="_blank" rel="noopener">עמדות נציב</a>: 33 עמדות.</li>
       <li><a href="https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf" target="_blank" rel="noopener">ריכוז החלטות וחוות דעת (2003–2019)</a>: ספר של 250 עמודים, שחולק לפרקיו כך שכל פרק ניתן לחיפוש ומקושר לעמוד שלו.</li>
+      <li><a href="https://www.gov.il/he/pages/account" target="_blank" rel="noopener">הדוחות השנתיים (דין וחשבון)</a>: 22 דוחות מ־2003 עד 2025, שחולקו לכ־1,050 פרקים לפי הכותרות שלהם. מהדוחות נקראו גם הנתונים הרשמיים על כלל התלונות בכל שנה, שמוצגים בלשונית <a href="#" data-view="insights">מפות ותובנות</a>, כשכל מספר מקושר לעמוד בדוח.</li>
     </ul>
     <p>באתר הרשמי ניתן לחפש רק לפי כותרת; כאן ניתן לחפש בכל הטקסט של כל המקורות, לשאול בשפה חופשית, לסנן לפי סוג מסמך, ולראות קשרים בין מסמכים.</p>
     <p><b>זהו מאגר לא רשמי.</b> הנוסח המחייב הוא קובץ המקור, שמצורף לכל מסמך (עותק מקומי וקישור ל־gov.il). שדות כמו ערכאה ותוצאה זוהו אוטומטית או בקריאה פרטנית של מודל שפה ומתועדים בדף <a href="#" data-view="quality">איכות הנתונים</a>.</p>
@@ -361,6 +365,7 @@
     <div class="opt">
       <label><input type="checkbox" id="opt-prefix" checked> התאמת תחיליות (ו/ה/ב/ל/מ/ש/כ)</label>
       <label><input type="checkbox" id="opt-suffix" checked> צורות ונטיות (טרדן → טרדנית, טרדנים)</label>
+      <label><input type="checkbox" id="opt-derive" checked> נגזרות (הומור → הומוריסטי)</label>
       <label><input type="checkbox" id="opt-substring" checked> חיפוש גם בתוך מילים ארוכות</label>
       <label><input type="checkbox" id="opt-fuzzy"> סבילות לשגיאות הקלדה</label>
       <label>חיפוש ב:
@@ -384,6 +389,69 @@
     <button class="btn primary" type="button" data-close-drawer style="margin-top:16px;width:100%;justify-content:center" id="show-results">הצגת התוצאות</button>
   </aside>
 </div>
+
+<!-- SEARCH GUIDE -->
+<dialog id="guide" class="guide" aria-labelledby="guide-title">
+  <div class="guide-in">
+    <div class="doc-head">
+      <div><span class="eyebrow-dark">מדריך</span><h2 id="guide-title">איך מחפשים במאגר</h2></div>
+      <button class="x" type="button" data-close-guide aria-label="סגירה">✕</button>
+    </div>
+    <div class="guide-body">
+      <section class="g-modes">
+        <div class="g-card">
+          <h3>✦ חיפוש חכם</h3>
+          <p>כותבים שאלה בשפה חופשית, כמו <button type="button" class="ex" data-gq="מה קורה כשהחלטה מתעכבת חודשים?">מה קורה כשהחלטה מתעכבת חודשים?</button>. מודל שפה קטן שרץ בדפדפן מדרג את המסמכים לפי משמעות, ומשלב את זה עם התאמת מילים. מתאים לשאלות ולנושאים.</p>
+        </div>
+        <div class="g-card">
+          <h3>מילים מדויקות</h3>
+          <p>מחזיר רק מסמכים שהמילים עצמן מופיעות בהם, עם סימון כל הופעה. מתאים לבדיקת מונח, שם או ביטוי. כל אחד מסימני התחביר שבטבלה מעביר את החיפוש למצב הזה מעצמו.</p>
+        </div>
+      </section>
+
+      <section>
+        <h3>חיפוש מורפולוגי</h3>
+        <p>בעברית אותה מילה מופיעה בצורות רבות. כשהחיפוש המורפולוגי פעיל (ברירת המחדל), חיפוש של <button type="button" class="ex" data-gq="הומור" data-gm="exact">הומור</button> מוצא גם:</p>
+        <ul class="g-forms">
+          <li><b>תחיליות</b> ו, ה, ב, ל, מ, ש, כ וצירופיהן: ההומור, בהומור, שבהומור</li>
+          <li><b>נטיות וסיומות</b>: יחיד ורבים, זכר ונקבה, כינויי קניין (שופט, שופטת, שופטים, שופטיו)</li>
+          <li><b>נגזרות</b> של מילים בנות חמש אותיות ומעלה: הומוריסטי, הומוריסטית</li>
+        </ul>
+        <p>מתחת לתשובה מופיעה שורה "חיפשנו גם את הצורות", עם כל הצורות שנמצאו ומספר המסמכים לכל אחת. אפשר לכבות את החיפוש המורפולוגי בכפתור שליד תיבת החיפוש, או לבחור רכיבים ממנו בחלון הסינון. כדי לחפש צורה אחת בלבד, כותבים <code>=</code> לפני המילה.</p>
+      </section>
+
+      <section>
+        <h3>תחביר מתקדם</h3>
+        <table class="g-table">
+          <thead><tr><th scope="col">כותבים</th><th scope="col">מה זה עושה</th><th scope="col">דוגמה (לחיצה מריצה)</th></tr></thead>
+          <tbody>
+            <tr><td><code>מילה מילה</code></td><td>כל המילים חייבות להופיע במסמך (וגם)</td><td><button type="button" class="ex" data-gq="הקלטה פרוטוקול" data-gm="exact">הקלטה פרוטוקול</button></td></tr>
+            <tr><td><code>"צירוף מדויק"</code></td><td>המילים צמודות ובסדר הזה</td><td><button type="button" class="ex" data-gq='"עיכוב במתן החלטה"'>"עיכוב במתן החלטה"</button></td></tr>
+            <tr><td><code>OR</code> או <code>או</code></td><td>לפחות אחת מהמילים</td><td><button type="button" class="ex" data-gq="טרדן OR קנטרן">טרדן OR קנטרן</button></td></tr>
+            <tr><td><code>-מילה</code></td><td>מוציא מסמכים שהמילה מופיעה בהם</td><td><button type="button" class="ex" data-gq="משמורת -רבני">משמורת -רבני</button></td></tr>
+            <tr><td><code>מילה*</code></td><td>כל מילה שמתחילה כך</td><td><button type="button" class="ex" data-gq="הקלט*">הקלט*</button></td></tr>
+            <tr><td><code>=מילה</code></td><td>הצורה הזאת בלבד, בלי תחיליות, נטיות ונגזרות</td><td><button type="button" class="ex" data-gq="=שופטת">=שופטת</button></td></tr>
+            <tr><td><code>כותרת:מילה</code></td><td>רק בכותרת המסמך</td><td><button type="button" class="ex" data-gq="כותרת:פרוטוקול">כותרת:פרוטוקול</button></td></tr>
+            <tr><td><code>תקציר:מילה</code></td><td>בכותרת ובתקציר בלבד</td><td><button type="button" class="ex" data-gq="תקציר:התנצלות">תקציר:התנצלות</button></td></tr>
+            <tr><td><code>#מזהה</code></td><td>פתיחה ישירה של מסמך לפי המזהה שלו ב־gov.il</td><td><button type="button" class="ex" data-gq="#588-26">#588-26</button></td></tr>
+          </tbody>
+        </table>
+        <p class="g-combo">אפשר לשלב: <button type="button" class="ex" data-gq='"ניהול משפט" OR "דרך ניהול" -רבני'>"ניהול משפט" OR "דרך ניהול" -רבני</button></p>
+      </section>
+
+      <section class="g-tips">
+        <h3>עוד כמה דברים שכדאי לדעת</h3>
+        <ul>
+          <li><b>סוג מסמך.</b> הכרטיסים שמתחת לתיבת החיפוש מסננים לפי מקור: תמציות, החלטות מלאות, חוות דעת, עמדות, ספר ההחלטות והדוחות השנתיים.</li>
+          <li><b>סינון מתקדם.</b> שנים, ערכאה, תוצאה, נציב, סוגיה, חקיקה ונושא, וגם הגדרות החיפוש עצמו (סבילות לשגיאות הקלדה, חיפוש בכותרת בלבד).</li>
+          <li><b>מילה נדירה.</b> אם מילה מופיעה בפחות מ־15 מסמכים, נבדק גם הטקסט המלא בתוך מילים ארוכות יותר, למקרה שהמילים הודבקו זו לזו בקובץ המקורי.</li>
+          <li><b>בתוך מסמך.</b> בחלון המסמך יש שורת חיפוש עם ספירת הופעות ומעבר ביניהן ב־Enter.</li>
+          <li><b>שיתוף ושמירה.</b> הקישור בשורת הכתובת שומר את החיפוש, הסינון והמסמך הפתוח. אפשר גם לייצא את התוצאות לקובץ CSV.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</dialog>
 
 <!-- DOCUMENT DIALOG -->
 <dialog id="doc" aria-labelledby="doc-title">
@@ -411,7 +479,7 @@
       </div>
       <aside class="doc-side">
         <div id="doc-tags"></div>
-        <h3>החלטות דומות</h3>
+        <h3>מסמכים דומים</h3>
         <ol id="doc-similar" class="mini"></ol>
         <div id="doc-prov" class="provenance"></div>
       </aside>
@@ -435,6 +503,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

@@ -30,11 +30,13 @@ SOURCES = {
     "opinions": "חוות דעת",
     "commissioner": "עמדת נציב",
     "book": "ריכוז החלטות וחוות דעת",
+    "reports": "דוח שנתי",
 }
 LISTING = {
     "authorized": "https://www.gov.il/he/Departments/DynamicCollectors/authorized-decisions-db",
     "opinions": "https://www.gov.il/he/Departments/DynamicCollectors/opinion-ombudsman-for-judges",
     "commissioner": "https://www.gov.il/he/Departments/DynamicCollectors/commissioner",
+    "reports": "https://www.gov.il/he/pages/account",
 }
 BOOK_URL = "https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf"
 BOOK_LOCAL = "files/book/concentration-of-decisions.pdf"
@@ -298,10 +300,17 @@ def main():
         print(key, len(recs), Counter(r["commissioner"] for r in recs).most_common(), "no date:", sum(1 for r in recs if not r["date"]))
         corpus.extend(recs)
     corpus.extend(book_records())
+    rep_path = os.path.join(ROOT, "data", "reports_sections.jsonl")      # written by 02c_reports.py
+    if os.path.exists(rep_path):
+        reps = [json.loads(l) for l in open(rep_path, encoding="utf-8")]
+        for r in reps:
+            r["summary"] = first_sentence(r["text"], 420)
+        print("reports", len(reps), "sections")
+        corpus.extend(reps)
     fix = make_splitter([r.get("text") or "" for r in corpus])
     changed = 0
     for r in corpus:
-        for k in ("text", "body", "summary"):
+        for k in ("text", "body", "summary") + (("title",) if r["source"] == "reports" else ()):
             if r.get(k):
                 new = fix(r[k])
                 changed += new != r[k]

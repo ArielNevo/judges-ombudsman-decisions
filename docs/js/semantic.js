@@ -1,6 +1,6 @@
 /* Semantic search in the browser: a trimmed, int8 multilingual-e5-small stored in this repo (docs/models),
    run with transformers.js (onnxruntime-web, WASM). No server, no API key, no per-query cost. */
-const REL = "v=5";   // bump on each release (also in index.html and the import URLs)
+const REL = "v=6";   // bump on each release (also in index.html and the import URLs)
 const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
 const MODEL = "e5-small-he";
 
@@ -73,7 +73,8 @@ export class Semantic {
 
   passageText(p, docs, texts) {
     const [di, a, b] = this.P.meta[p], d = docs[di];
-    return a < 0 ? (d.title + ". " + (d.summary || "")) : (texts[d.id] || "").slice(a, b);
+    const t = a < 0 ? "" : (texts[d.id] || "").slice(a, b);       // a report's text may still be loading
+    return t || (d.title + ". " + (d.summary || ""));
   }
 }
 

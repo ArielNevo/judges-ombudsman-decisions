@@ -46,7 +46,7 @@ def main():
     p_hi, p_mid = np.percentile(allsims, 80), np.percentile(allsims, 40)
 
     rows.sort(key=lambda r: (r["date"] or ""), reverse=True)
-    decisions, texts = [], {}
+    decisions, texts, texts_rep = [], {}, {}
     for r in rows:
         t = tags[r["id"]]
         f = r["files"][0] if r["files"] else None
@@ -64,11 +64,13 @@ def main():
             "issues": t["issues"], "laws": t["laws"], "kw": t["keywords"], "topic": t["community"],
             "similar": [[o, 2 if s >= p_hi else 1 if s >= p_mid else 0] for o, s in similar[r["id"]][:6] if o in by_id],
         })
-        texts[r["id"]] = r.get("body") or r.get("text") or ""
+        (texts_rep if r.get("source") == "reports" else texts)[r["id"]] = r.get("body") or r.get("text") or ""
     idx = {d["id"]: i for i, d in enumerate(decisions)}
 
     json.dump(decisions, open(os.path.join(OUT, "decisions.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump(texts, open(os.path.join(OUT, "texts.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # the annual reports' full text is large: a second file, loaded after the rest (see boot() in main.js)
+    json.dump(texts_rep, open(os.path.join(OUT, "texts-reports.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     topics = [{k: c.get(k) for k in ("id", "label", "blurb", "auto_label", "keywords", "size", "years", "courts", "outcomes",
                                        "top_issues", "representative")} for c in comms]
     json.dump(topics, open(os.path.join(OUT, "topics.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -77,10 +79,10 @@ def main():
     G = nx.Graph()
     for d, sims in similar.items():
         for o, s in sims[:8]:
-            if d in by_id and o in by_id:
+            if d in layout and o in layout:          # the map and its centrality: report sections stay out
                 G.add_edge(d, o, weight=s)
     pr = nx.pagerank(G, weight="weight")
-    edges = sorted({tuple(sorted((d, o))) for d, sims in similar.items() for o, s in sims[:3] if s >= p_mid and d in by_id and o in by_id})
+    edges = sorted({tuple(sorted((d, o))) for d, sims in similar.items() for o, s in sims[:3] if s >= p_mid and d in layout and o in layout})
     centroids = {}
     for c in comms:
         pts = [layout[d] for d in c["members"] if d in layout]
@@ -89,6 +91,8 @@ def main():
     # ---- issue co-occurrence network
     issue_docs = defaultdict(set)
     for d in decisions:
+        if d["source"] == "reports":
+            continue
         for i in d["issues"]:
             issue_docs[i].add(d["id"])
     IN = nx.Graph()
@@ -151,9 +155,24 @@ def main():
     ops_sc = sum(1 for d in ops if d["commissioner"] == "טובה שטרסברג-כהן")
     rabbinic = [d for d in classified if d["court"] == "רבני"]
     y2024 = by_year.get(2024, 0)
-    note = "מתוך התמציות שפורסמו, ולא מכלל התלונות שהוגשו לנציבות."
+    off = json.load(open(os.path.join(OUT, "official.json"), encoding="utf-8"))      # written by 05a_official_stats.py
+    OS, oy = off["summary"], {r["year"]: r for r in off["years"]}
+    note = f"מתוך ההחלטות שפורסמו (כ־{OS['published_share_pct']:g}% מכלל ההחלטות של הנציבות), ולא מכלל התלונות."
+    full_years = [r for r in off["years"] if r["justified_pct_of_merits"] is not None and 2004 <= r["year"] <= 2023]
+    hi_y = max(full_years, key=lambda r: r["justified_pct_of_merits"])
+    lo_y = min(full_years, key=lambda r: (r["justified_pct_of_merits"], -r["year"]))
+    last_full = max(r["year"] for r in full_years)
+    fam = oy[last_full]["courts"].get("משפחה")
+    official_insights = [
+        {"icon": "📊", "big": f"{OS['received_total']:,}", "text": f"תלונות הוגשו לנציבות בשנים {OS['years'][0]}–{OS['years'][1]}, לפי {OS['n_reports']} הדוחות השנתיים שלה.", "view": "insights"},
+        {"icon": "🔎", "big": f"{OS['published_share_pct']:g}%", "text": f"מההחלטות שנתנה הנציבות בשנים 2004–2023 פורסמו כתמצית או כהחלטה מלאה: {OS['published_2004_2023']} מתוך {OS['decided_2004_2023']:,}. לכן הפילוחים במאגר מתארים את מה שפורסם.", "view": "insights"},
+        {"icon": "📉", "big": f"{lo_y['justified_pct_of_merits']}%", "text": f"מהתלונות שבוררו לגופן נמצאו מוצדקות ב־{lo_y['year']}, לעומת {hi_y['justified_pct_of_merits']}% ב־{hi_y['year']}, לפי הדוחות השנתיים.", "view": "insights"},
+        {"icon": "⏱️", "big": f"{oy[2025]['avg_days_to_resolve']} ימים", "text": f"נמשך בממוצע בירור תלונה לגופה ב־2025, אחרי שנה שבה לא כיהן נציב. ב־{last_full} נמשך הבירור {oy[last_full]['avg_days_to_resolve']} ימים בממוצע.", "view": "insights"} if oy.get(2025, {}).get("avg_days_to_resolve") else None,
+        {"icon": "👪", "big": str(fam), "text": f"מתוך {oy[last_full]['complaints_received']} התלונות של {last_full} עסקו בבתי המשפט לענייני משפחה, הערכאה השנייה בשכיחותה אחרי בתי משפט השלום.", "view": "insights"} if fam else None,
+        {"icon": "🗂️", "big": str(by_src.get("דוח שנתי", 0)), "text": f"פרקים מתוך {OS['n_reports']} הדוחות השנתיים (2003–2025) נוספו למאגר. אפשר לחפש בהם כמו בכל מסמך אחר, וכל פרק מקושר לעמוד שלו בדוח.", "f": {"src": ["דוח שנתי"]}},
+    ]
 
-    insights = [
+    insights = [i for i in official_insights[:3] if i] + [
         {"icon": "⚖️", "big": f"{pct(len(just), n_cls)}%", "text": f"מההחלטות שפורסמו ונוסחה בהן הכרעה, נמצאו מוצדקות במלואן או בחלקן ({len(just)} מתוך {n_cls}).", "note": note, "q": "", "f": {"outcome": ["מוצדקת", "מוצדקת בחלקה"]}},
         {"icon": "🏛️", "big": f"{court_rates[-1][0]}%", "text": f"שיעור ההחלטות המוצדקות ב{COURT_NAME.get(court_rates[-1][1], court_rates[-1][1])} הוא הנמוך ביותר מבין הערכאות עם 20 החלטות לפחות ({court_rates[-1][2]} החלטות).", "note": note, "f": {"court": [court_rates[-1][1]]}},
         {"icon": "⏳", "big": str(len(delay)), "text": "החלטות עוסקות בעיכוב במתן פסק דין או החלטה, אחת הסוגיות השכיחות במאגר.", "doc": max(delay, key=lambda d: pr.get(d["id"], 0))["id"], "f": {"issue": ["עיכוב במתן פסק דין או החלטה"]}},
@@ -170,7 +189,7 @@ def main():
         {"icon": "📚", "big": str(len(ops)), "text": f"חוות דעת שפרסמו נציבי התלונות מאז 2003; {ops_sc} מהן מתקופת הנציבה הראשונה, טובה שטרסברג־כהן.", "f": {"src": ["חוות דעת"]}},
         {"icon": "📖", "big": str(by_src.get("ריכוז החלטות וחוות דעת", 0)), "text": "פרקים מתוך \"ריכוז החלטות וחוות דעת\" (2003–2019). כל פרק ניתן לחיפוש ומקושר לעמוד שלו בספר.", "f": {"src": ["ריכוז החלטות וחוות דעת"]}},
         {"icon": "🧾", "big": str(by_src.get("החלטה מלאה שהותרה לפרסום", 0)), "text": "החלטות מלאות שהנציב התיר לפרסם בנוסחן המלא, ולא רק כתמצית.", "f": {"src": ["החלטה מלאה שהותרה לפרסום"]}},
-    ] + [{"icon": "👤", "big": f"{c['just']}%", "text": f"שיעור ההחלטות המוצדקות (מלא או חלקי) בתקופת הנציב {c['name']} ({c['n']} החלטות מסווגות).", "note": note, "f": {"comm": [c["name"]]}} for c in comm_rates]
+    ] + [{"icon": "👤", "big": f"{c['just']}%", "text": f"שיעור ההחלטות המוצדקות (מלא או חלקי) בתקופת הנציב {c['name']} ({c['n']} החלטות מסווגות).", "note": note, "f": {"comm": [c["name"]]}} for c in comm_rates] + [i for i in official_insights[3:] if i]
 
     stats = {
         "total_unique": len(decisions), "total_essences": sum(1 for d in decisions if d["source"] == "essence"),
@@ -224,6 +243,8 @@ def main():
              "how": "ב־gov.il מופיע רק מספר; הכותרת נבנתה מהמשפט הפותח של המסמך"},
             {"label": "ריכוז החלטות וחוות דעת", "n": by_src.get("ריכוז החלטות וחוות דעת", 0), "url": "https://www.gov.il/BlobFolder/reports/concentration-of-decisions/he/Concentration-of-decisions.pdf",
              "how": "ספר אחד של 250 עמודים, חולק לפי תוכן העניינים הממוספר לפרקים; כל פרק מקושר לעמוד שלו"},
+            {"label": "דוח שנתי", "n": by_src.get("דוח שנתי", 0), "url": "https://www.gov.il/he/pages/account",
+             "how": f"{OS['n_reports']} דוחות (2003–2025), חולקו לפרקים לפי הכותרות. בדוחות 2004–2013 הטקסט נכתב בגופן עברי ישן ופוענח מחדש. הנתונים הרשמיים לכל שנה נקראו מהדוחות, ו־{OS['checked_quotes']} הציטוטים שמאחוריהם נבדקו מול עמודי הדוחות"},
         ],
     }
     json.dump(quality_site, open(os.path.join(OUT, "quality.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -233,7 +254,7 @@ def main():
         w.writerow(["מזהה", "סוג מסמך", "מספר", "תאריך", "כותרת", "ערכאה", "תוצאה", "מקור התוצאה", "נציב", "סוגיות", "חקיקה", "נושא", "קובץ", "קישור gov.il"])
         for d in decisions:
             w.writerow([d["id"], d["src_label"], d["case"], d["date"], d["title"], d["court"], d["outcome"], d["out_src"], d["commissioner"],
-                        "; ".join(d["issues"]), "; ".join(d["laws"]), comms[d["topic"]]["label"], d["file"], d["gov"]])
+                        "; ".join(d["issues"]), "; ".join(d["laws"]), comms[d["topic"]]["label"] if d["topic"] is not None else "", d["file"], d["gov"]])
     print("site data (KB):", {f: os.path.getsize(os.path.join(OUT, f)) // 1024 for f in sorted(os.listdir(OUT))})
     for i in insights:
         print(" *", i["big"], i["text"])

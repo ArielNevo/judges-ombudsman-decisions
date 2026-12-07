@@ -3,5 +3,5 @@
   "dim": 1024,
   "query_prefix": "query: ",
   "passage_prefix": "passage: ",
-  "n_chunks": 7773
+  "n_chunks": 19478
 }

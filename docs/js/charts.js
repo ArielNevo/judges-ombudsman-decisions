@@ -309,5 +309,7 @@ function drawFlow(ctx, holder, tip) {
 export function draw(id, ctx, holder, tip) {
   tip.hidden = true;
   mapState = null;
+  // the perspectives describe published decisions, opinions and positions; annual-report sections are searched, not charted
+  ctx = {...ctx, D: ctx.D.filter(d => d.source !== "reports")};
   return ({map: drawMap, issues: drawIssues, time: drawTime, heat: drawHeat, flow: drawFlow})[id](ctx, holder, tip);
 }

@@ -1,8 +1,9 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=5";
-import {Semantic, sentences} from "./semantic.js?v=5";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=5";
-const REL = "v=5";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=6";
+import {Semantic, sentences} from "./semantic.js?v=6";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=6";
+import {renderOfficial} from "./official.js?v=6";
+const REL = "v=6";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -46,10 +47,10 @@ function countUp(el, to, dur = 1400) {
 
 /* ================= facets ================= */
 const FACETS = {
-  court: {el: "#f-court", get: d => [d.court || "לא זוהה"]},
+  court: {el: "#f-court", get: d => [d.court || (d.source === "essence" || d.source === "authorized" ? "לא זוהה" : "לא רלוונטי")]},
   outcome: {el: "#f-outcome", get: d => [d.outcome || (d.source === "essence" || d.source === "authorized" ? "לא זוהה" : "לא רלוונטי (אינו החלטה בתלונה)")]},
   issue: {el: "#f-issue", get: d => d.issues},
-  topic: {el: "#f-topic", get: d => [String(d.topic)], label: v => shortLabel(TOPICS[+v]?.label) || v},
+  topic: {el: "#f-topic", get: d => d.topic == null ? [] : [String(d.topic)], label: v => shortLabel(TOPICS[+v]?.label) || v},
   law: {el: "#f-law", get: d => d.laws},
   comm: {el: "#f-comm", get: d => [d.commissioner || "—"]},
   src: {el: "#f-src", get: d => [d.src_label]},
@@ -89,8 +90,8 @@ function renderTerms() {
 }
 
 /* ================= search ================= */
-const exactSyntax = q => /["*#]|(^|\s)(-|NOT\s|OR\s)|\||כותרת:|title:/.test(q);
-const opts = () => ({prefix: $("#opt-prefix").checked, suffix: $("#opt-suffix").checked, substring: $("#opt-substring").checked,
+const exactSyntax = q => /["*#]|(^|\s)(-|=|NOT\s|OR\s)|\||כותרת:|title:|תקציר:/.test(q);
+const opts = () => ({prefix: $("#opt-prefix").checked, suffix: $("#opt-suffix").checked, derive: $("#opt-derive").checked, substring: $("#opt-substring").checked,
   fuzzy: $("#opt-fuzzy").checked, field: $("#opt-field").value});
 
 async function search({keepPage = false, fromHistory = false} = {}) {
@@ -207,9 +208,26 @@ async function renderTurn() {
   const exactLine = !last.exact && last.exactHits !== null && tokenize(state.q).length <= 3
     ? `<div class="exact-line">${last.exactHits ? `המילים עצמן מופיעות ב־<b>${last.exactHits}</b> ${last.exactHits === 1 ? "מסמך" : "מסמכים"} (כולל צורות ונטיות). <button class="link" data-exactonly="1">הצגת המסמכים האלה בלבד</button>` : "המילים עצמן לא מופיעות באף מסמך; התוצאות קרובות במשמעות."}</div>` : "";
   $(".answer", box).innerHTML = `<div class="answer-head"><span class="orb" aria-hidden="true">✦</span><b>${head}</b>
-      <span class="tag">${last.exact ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>${exactLine}
+      <span class="tag">${last.exact ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>${exactLine}${formsLine()}
     ${picks.length ? `<div class="extract">${picks.map(c => `<p>"${highlight(c.s, re)}"<button class="cite" data-open="${esc(D[c.d].id)}" title="${esc(D[c.d].title)}">${rank(c.d)}</button></p>`).join("")}</div>
     <div class="extract-note">המשפטים מועתקים כלשונם מתוך המסמכים. אין כאן ניסוח של מודל שפה. המספר מפנה לתוצאה ברשימה.</div>` : ""}`;
+}
+
+/* which word forms the morphological search matched, per query word */
+function formsLine() {
+  const fs = (last.hl?.forms || []).filter(f => !f.term.endsWith("*") && f.term.length >= 3 && tokenize(state.q).length <= 6);
+  if (!fs.length) return "";
+  const morphOn = $("#opt-prefix").checked || $("#opt-suffix").checked || $("#opt-derive").checked;
+  const rows = fs.map(f => {
+    const others = f.forms.filter(([t]) => t !== f.term && t !== "=" + f.term);
+    const self = f.forms.find(([t]) => t === f.term);
+    const show = others.slice(0, 14);
+    const chip = ([t, n]) => `<button type="button" class="form" data-q="=${esc(t)}" title="חיפוש הצורה הזאת בלבד">${esc(t)}<small>${n}</small></button>`;
+    if (f.eq) return `<div><b>"${esc(f.term)}"</b> כצורה אחת בלבד (${self ? self[1] : 0} מסמכים). <button type="button" class="link" data-q="${esc(f.term)}">חיפוש עם כל הצורות</button></div>`;
+    if (!others.length) return `<div><b>"${esc(f.term)}"</b>${morphOn ? " מופיע במאגר רק בצורה הזאת" : ""}${self ? ` (${self[1] === 1 ? "מסמך אחד" : self[1] + " מסמכים"})` : ""}.</div>`;
+    return `<div><b>"${esc(f.term)}"</b> · חיפשנו גם את הצורות: ${(self ? [self] : []).concat(show).map(chip).join("")}${others.length > show.length ? `<span class="muted"> ועוד ${others.length - show.length}</span>` : ""}</div>`;
+  });
+  return `<div class="forms-line" role="note"><span class="fl-ic" aria-hidden="true">אב</span><div>${rows.join("")}<div class="muted small">${morphOn ? "חיפוש מורפולוגי: תחיליות, נטיות ונגזרות. לחיצה על צורה מחפשת אותה בלבד." : "החיפוש המורפולוגי כבוי: נמצאה רק הצורה שנכתבה."}</div></div></div>`;
 }
 
 function renderList() {
@@ -223,16 +241,16 @@ function renderList() {
       <div class="meta"><span class="num">${i + 1}</span><span class="src s-${doc.source}">${esc(doc.src_label)}</span>${doc.date ? `<span>${fmtDate(doc.date)}</span>` : ""}${doc.court ? `<span>${esc(doc.court)}</span>` : ""}
         ${doc.outcome ? `<span class="badge ${outcomeClass(doc.outcome)}">${esc(doc.outcome)}</span>` : ""}${semOnly ? `<span class="sem">התאמה במשמעות</span>` : ""}
         <span>${esc(doc.commissioner)}</span>${doc.case ? `<span class="num">${esc(doc.case)}</span>` : ""}${occ ? `<span class="occ">${occ === 1 ? "הופעה אחת" : occ + " הופעות"}</span>` : ""}</div>
-      ${doc.crumb ? `<div class="crumb">${esc(doc.crumb)} · עמ' ${doc.page}</div>` : ""}
+      ${doc.crumb ? `<div class="crumb">${esc(doc.crumb)}${doc.source === "book" ? ` · עמ' ${doc.page}` : ""}</div>` : ""}
       <h3><a href="#doc=${encodeURIComponent(doc.id)}" data-open="${esc(doc.id)}">${highlight(doc.title, re)}</a></h3>
       <div class="snip">${snippet(doc, d, re)}</div>
       <div class="chips">${doc.issues.slice(0, 3).map(x => `<button class="chip" data-add="issue" data-v="${esc(x)}">${esc(x)}</button>`).join("")}
-        <button class="chip" data-add="topic" data-v="${doc.topic}">◈ ${esc(shortLabel(TOPICS[doc.topic]?.label))}</button></div>
+        ${doc.topic == null ? "" : `<button class="chip" data-add="topic" data-v="${doc.topic}">◈ ${esc(shortLabel(TOPICS[doc.topic]?.label))}</button>`}</div>
       <div class="row-actions">
         <a href="#doc=${encodeURIComponent(doc.id)}" data-open="${esc(doc.id)}">פתיחה</a>
-        ${doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">${doc.source === "book" ? `בספר, עמ' ${doc.page}` : `${doc.ext.toUpperCase()} · ${kb(doc.size)}`}</a>` : `<span class="muted">פורסם ללא קובץ</span>`}
+        ${doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">${doc.source === "book" ? `בספר, עמ' ${doc.page}` : doc.source === "reports" ? `בדוח, עמ' ${doc.page}` : `${doc.ext.toUpperCase()} · ${kb(doc.size)}`}</a>` : `<span class="muted">פורסם ללא קובץ</span>`}
         ${doc.gov ? `<a href="${esc(doc.gov)}" target="_blank" rel="noopener">המקור ב־gov.il</a>` : ""}
-        <button data-open="${esc(doc.id)}" data-similar="1">החלטות דומות</button>
+        <button data-open="${esc(doc.id)}" data-similar="1">מסמכים דומים</button>
       </div></li>`;
   }).join("");
   $("#more").hidden = list.length <= state.shown;
@@ -271,7 +289,7 @@ function openDoc(id, push = true, focusSimilar = false) {
   const re = hlRegex(last.hl);
   $("#doc-title").innerHTML = highlight(doc.title, re);
   $("#doc-meta").innerHTML = `<span class="src s-${doc.source}">${esc(doc.src_label)}</span>${doc.date ? `<span>${fmtDate(doc.date)}</span>` : ""}${doc.court ? `<span>${esc(doc.court)}</span>` : ""}${doc.outcome ? `<span class="badge ${outcomeClass(doc.outcome)}">${esc(doc.outcome)}</span>` : ""}
-    <span>${esc(doc.commissioner)}</span>${doc.case ? `<span class="num">${({book: "פרק", opinions: "חוות דעת", commissioner: "עמדה"})[doc.source] || "תיק"} ${esc(doc.case)}</span>` : ""}${doc.source === "book" ? `<span>עמ' ${doc.page} בספר</span>` : `<span class="num muted">gov.il: ${esc(doc.id.replace(/^(auth|op|pos)-/, ""))}</span>`}${doc.pages ? `<span>${doc.pages} עמ'</span>` : ""}${doc.crumb ? `<span class="crumb">${esc(doc.crumb)}</span>` : ""}`;
+    <span>${esc(doc.commissioner)}</span>${doc.case && doc.source !== "reports" ? `<span class="num">${({book: "פרק", opinions: "חוות דעת", commissioner: "עמדה"})[doc.source] || "תיק"} ${esc(doc.case)}</span>` : ""}${doc.source === "book" ? `<span>עמ' ${doc.page} בספר</span>` : doc.source === "reports" ? "" : `<span class="num muted">gov.il: ${esc(doc.id.replace(/^(auth|op|pos)-/, ""))}</span>`}${doc.pages ? `<span>${doc.pages} עמ'</span>` : ""}${doc.crumb ? `<span class="crumb">${esc(doc.crumb)}</span>` : ""}`;
   $("#doc-actions").innerHTML = (doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">פתיחת ${doc.ext.toUpperCase()}</a><a href="${esc(doc.file)}" download>הורדה</a>` : "")
     + (doc.gov ? `<a href="${esc(doc.gov)}" target="_blank" rel="noopener">המקור ב־gov.il</a>` : "")
     + `<button type="button" data-cite="${esc(doc.id)}">העתקת ציטוט</button><button type="button" data-copy="${esc(doc.id)}">העתקת קישור</button>`;
@@ -283,10 +301,10 @@ function openDoc(id, push = true, focusSimilar = false) {
   $("#doc-pdf").innerHTML = doc.file && doc.ext === "pdf" ? `<iframe title="${esc(doc.title)}" data-src="${esc(doc.file)}"></iframe>` : doc.file ? `<p>קובץ Word: <a href="${esc(doc.file)}" download>הורדה</a></p>` : `<p class="muted">אין קובץ.</p>`;
   setDocTab("text");
   const tg = (label, k, vals, fmt) => vals.length ? `<div class="taggroup"><b>${label}</b><div class="chips">${vals.map(v => `<button class="chip" data-add="${k}" data-v="${esc(v)}">${esc(fmt ? fmt(v) : v)}</button>`).join("")}</div></div>` : "";
-  $("#doc-tags").innerHTML = tg("נושא", "topic", [String(doc.topic)], v => shortLabel(TOPICS[+v]?.label)) + tg("סוגיות", "issue", doc.issues) + tg("חקיקה", "law", doc.laws)
+  $("#doc-tags").innerHTML = tg("נושא", "topic", doc.topic == null ? [] : [String(doc.topic)], v => shortLabel(TOPICS[+v]?.label)) + tg("סוגיות", "issue", doc.issues) + tg("חקיקה", "law", doc.laws)
     + (doc.kw.length ? `<div class="taggroup"><b>ביטויים מאפיינים</b><div class="chips">${doc.kw.map(k => `<button class="chip" data-q="${esc(k)}">${esc(k)}</button>`).join("")}</div></div>` : "");
   const LAB = ["קשורה", "דומה", "דומה מאוד"];
-  $("#doc-similar").innerHTML = doc.similar.map(([o, l]) => { const od = byId.get(o); return od ? `<li><span><a href="#doc=${encodeURIComponent(o)}" data-open="${esc(o)}">${esc(od.title)}</a> <span class="simlab l${l}">${LAB[l]}</span><br><span class="muted small">${fmtDate(od.date)} · ${esc(od.outcome)}</span></span></li>` : ""; }).join("");
+  $("#doc-similar").innerHTML = doc.similar.map(([o, l]) => { const od = byId.get(o); return od ? `<li><span><a href="#doc=${encodeURIComponent(o)}" data-open="${esc(o)}">${esc(od.title)}</a> <span class="simlab l${l}">${LAB[l]}</span><br><span class="muted small">${esc(od.src_label)}${od.date ? " · " + fmtDate(od.date) : od.year ? " · " + od.year : ""}${od.outcome ? " · " + esc(od.outcome) : ""}</span></span></li>` : ""; }).join("");
   $("#doc-prov").innerHTML = `<b>מקור השדות:</b> נציב: ${esc({signature: "חתימה במסמך", "term dates": "לפי תקופת הכהונה", letterhead: "נייר המכתבים של הלשכה"}[doc.comm_src] || doc.comm_src || "לא רלוונטי")}; תוצאה: ${esc({rule: "זיהוי אוטומטי", "manual review": "קריאה פרטנית של מודל שפה", "rule:title": "זיהוי מהכותרת", "no file": "אין קובץ", "not a complaint decision": "לא רלוונטי: אינו הכרעה בתלונה"}[doc.out_src] || doc.out_src)}.`
     + (doc.publisher ? ` התמצית פורסמה על נייר המכתבים של לשכת הנציב ${esc(doc.publisher)}.` : "") + (doc.aliases?.length ? ` פורסמה פעמיים ב־gov.il (גם כ־${esc(doc.aliases.join(", "))}).` : "");
   const dlg = $("#doc");
@@ -333,7 +351,7 @@ function setView(v, push = true) {
   $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   const show = () => {
     $$(".view").forEach(s => s.hidden = s.id !== "view-" + v);
-    if (v === "insights") drawPerspective();
+    if (v === "insights") { drawPerspective(); if (!$("#official").childElementCount) renderOfficial($("#official"), REL).catch(e => console.error(e)); }
     if (v === "quality") renderQuality();
     if (v === "about") playLogo();
     observeReveal();
@@ -416,7 +434,9 @@ async function renderQuality() {
       <li><b>תאריך:</b> "תאריך קבלת ההחלטה" כפי שפורסם ב־gov.il. בשלוש החלטות בלי תאריך באתר נלקח התאריך שבראש המסמך.</li>
       <li><b>מספר תיק:</b> מוצג בפורמט NNN/YY. כשהוא נקרא מהמסמך נבדק שהשנה בו תואמת את שנת ההחלטה; אחרת נגזר ממזהה gov.il, שיש בו כמה תבניות שונות.</li>
       <li><b>טקסט:</b> שוחזר לפי מיקום האותיות בעמוד, כדי לתקן ניקוד ומילים שבורות. בחלק מהקבצים הישנים הספרות מקודדות בגופן שגוי ולכן מספרים עלולים להשתבש; זה לא נפתר.</li>
-      <li><b>שיעורים:</b> כל אחוז במאגר מחושב מהתמציות שפורסמו. הנציבות מפרסמת מבחר החלטות, ולכן השיעורים אינם מייצגים את כלל התלונות.</li>
+      <li><b>שיעורים:</b> האחוזים במבטים ובכרטיסי "הידעת" מחושבים מההחלטות שפורסמו. הנציבות מפרסמת מבחר קטן של החלטות (כ־2% מההחלטות של 2004–2023), ולכן הם אינם מייצגים את כלל התלונות. לנתונים על כלל התלונות ראו <a href="#" data-view="insights">הנתונים הרשמיים מהדוחות השנתיים</a>.</li>
+      <li><b>נתונים רשמיים:</b> המספרים נקראו מהדוחות השנתיים, עם עמוד וציטוט לכל מספר, וכל הציטוטים נבדקו שוב מול עמודי הדוחות. ההגדרות משתנות בין הדוחות (למשל "בוררו לגופן" כולל בחלק מהשנים תלונות שבירורן הופסק, ובדוח 2025 הסיווג שונה), ולכן מוצגות לכל שנה ההגדרות וההסתייגויות שלה.</li>
+      <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
     <ul class="small"><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
@@ -463,6 +483,7 @@ const SRC_INFO = {
   "חוות דעת": {key: "opinions", icon: "📚", sub: "עמדה עקרונית של הנציב"},
   "עמדת נציב": {key: "commissioner", icon: "🧭", sub: "עמדה בעקבות תלונה"},
   "ריכוז החלטות וחוות דעת": {key: "book", icon: "📖", sub: "פרקי הספר 2003–2019"},
+  "דוח שנתי": {key: "reports", icon: "📊", sub: "פרקי 22 הדוחות השנתיים 2003–2025"},
 };
 function renderSources() {
   const order = Object.keys(SRC_INFO), cnt = Object.fromEntries(STATS.by_source || []);
@@ -485,11 +506,12 @@ function dyk(step = 0) {
   const it = all[dykI];
   $("#dyk-body").innerHTML = `<div class="dyk-slide" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
     <span class="dyk-big" aria-hidden="true">${esc(it.big)}</span>
-    <div class="dyk-text">${esc(it.text)} ${it.f || it.doc ? `<button class="link" data-dyk="${dykI}">${it.doc ? "לקריאת ההחלטה" : "להחלטות"} ←</button>` : ""}${it.note ? `<small>${esc(it.note)}</small>` : ""}</div></div>`;
+    <div class="dyk-text">${esc(it.text)} ${it.f || it.doc || it.view ? `<button class="link" data-dyk="${dykI}">${it.view ? "לנתונים הרשמיים" : it.doc ? "לקריאת המסמך" : "למסמכים"} ←</button>` : ""}${it.note ? `<small>${esc(it.note)}</small>` : ""}</div></div>`;
   const p = $("#dyk-prog"); p.classList.remove("run"); void p.offsetWidth; if (!reduce) p.classList.add("run");
   clearTimeout(dykTimer); dykTimer = setTimeout(() => dyk(1), 9000);
 }
 function applyDyk(it) {
+  if (it.view) { setView(it.view); setTimeout(() => $("#official")?.scrollIntoView({behavior: reduce ? "auto" : "smooth"}), 450); return; }
   if (it.doc) return openDoc(it.doc);
   Object.values(state.f).forEach(s => s.clear()); state.y1 = state.y2 = null;
   for (const [k, v] of Object.entries(it.f || {})) { if (k === "y") state.y1 = state.y2 = v; else state.f[k] = new Set(v); }
@@ -553,7 +575,16 @@ function bind() {
   $("#qform").addEventListener("submit", e => { e.preventDefault(); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"}); });
   $$(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
   ["#opt-prefix", "#opt-fuzzy", "#opt-field", "#opt-sort"].forEach(s => $(s).addEventListener("change", () => search()));
-  $("#syntax-btn").onclick = () => $("#syntax").hidden = !$("#syntax").hidden;
+  $("#syntax-btn").onclick = () => $("#guide").showModal();
+  $("#guide").addEventListener("click", e => {
+    if (e.target.id === "guide" || e.target.closest("[data-close-guide]")) { $("#guide").close(); return; }
+    const ex = e.target.closest("[data-gq]");
+    if (ex) { $("#guide").close(); $("#q").value = ex.dataset.gq; if (ex.dataset.gm) setMode(ex.dataset.gm); setView("search"); search(); }
+  });
+  const morphSync = () => { const on = $("#opt-prefix").checked || $("#opt-suffix").checked || $("#opt-derive").checked; $("#morph-btn").classList.toggle("on", on); $("#morph-btn").setAttribute("aria-pressed", on); };
+  $("#morph-btn").onclick = () => { const on = $("#morph-btn").getAttribute("aria-pressed") !== "true"; ["#opt-prefix", "#opt-suffix", "#opt-derive", "#opt-substring"].forEach(x => $(x).checked = on); morphSync(); if (state.q) search(); };
+  ["#opt-suffix", "#opt-derive", "#opt-substring"].forEach(x => $(x).addEventListener("change", () => search()));
+  ["#opt-prefix", "#opt-suffix", "#opt-derive"].forEach(x => $(x).addEventListener("change", morphSync));
   $("#open-filters").onclick = () => { $("#drawer").hidden = false; $("#drawer aside").focus?.(); };
   $("#drawer").addEventListener("click", e => { if (e.target.closest("[data-close-drawer]")) $("#drawer").hidden = true; });
   $("#drawer").addEventListener("change", e => {
@@ -629,7 +660,13 @@ async function boot() {
   await search({fromHistory: true});
   setView(view, false);
   if (doc) openDoc(doc, false);
+  const repTexts = fetch("data/texts-reports.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   TEXT = await fetch("data/texts.json?" + REL).then(r => r.json()).catch(() => ({}));
+  ENG.setTexts(TEXT);
+  await search({keepPage: true, fromHistory: true});
+  if ($("#doc").open && doc) openDoc(doc, false);
+  // the annual reports' full text (about 4MB compressed) arrives second, so the site is usable before it
+  Object.assign(TEXT, await repTexts);
   ENG.setTexts(TEXT);
   await search({keepPage: true, fromHistory: true});
   if ($("#doc").open && doc) openDoc(doc, false);

@@ -232,7 +232,7 @@ def('s1', 7, null, sc => {
   const txt = h(`<div class="txt">
       <div class="rule"></div>
       <h1><span class="line"><span>נציבות תלונות הציבור</span></span><span class="line"><span>על שופטים</span></span></h1>
-      <div class="subt"><span class="num" id="s1n">0</span><span>מסמכים של הנציבות <span class="dot">·</span> מאגר פתוח לחיפוש</span></div>
+      <div class="subt"><span class="num" id="s1n">0</span><span>מסמכים ופרקי דוחות של הנציבות <span class="dot">·</span> מאגר פתוח לחיפוש</span></div>
     </div>`);
   sc.appendChild(txt);
   const rule = txt.querySelector('.rule'), lines = txt.querySelectorAll('.line>span'), subt = txt.querySelector('.subt'), n = txt.querySelector('#s1n');
@@ -493,14 +493,16 @@ def('s5', 10, 'corner', sc => {
 });
 
 /* 6. Years */
-def('s6', 8, 'bottom', sc => {
+def('s6', 9, 'bottom', sc => {
   const bg = addBg(sc, [
     { c: '#2b3cff', x: 640, y: 700, r: 520, o: .4, sp: .2 },
     { c: '#f2a65a', x: 1150, y: 120, r: 260, o: .18, sp: .3, ph: 1 },
   ], { dots: true });
-  const yrs = (S.by_year || []).slice().sort((a, b) => a[0] - b[0]);
+  const OFF = !!(S.official_years && S.official_years.length);
+  const yrs = (OFF ? S.official_years : (S.by_year || [])).slice().sort((a, b) => a[0] - b[0]);
   const y0 = yrs.length ? yrs[0][0] : '', y1 = yrs.length ? yrs[yrs.length - 1][0] : '';
-  const hd = header(sc, 'החלטות לפי שנה', `מספר תמציות ההחלטה במאגר בכל שנה, ${mono(y0)}–${mono(y1)}`);
+  const hd = OFF ? header(sc, 'תלונות שהתקבלו בכל שנה', `לפי הדוחות השנתיים, ${mono(y0)}–${mono(y1)} · רק כ־${mono(S.published_share)}% מההחלטות מתפרסמות`)
+                 : header(sc, 'החלטות לפי שנה', `מספר תמציות ההחלטה במאגר בכל שנה, ${mono(y0)}–${mono(y1)}`);
   const W = 1100, H = 470, BASE = H - 56, MAXH = 290;
   const chart = h(`<div class="chart"><div class="base"></div></div>`);
   sc.appendChild(chart);
@@ -526,23 +528,26 @@ def('s6', 8, 'bottom', sc => {
     </g></svg>`);
   chart.appendChild(svg);
   const acr = svg.querySelector('#acr');
+  // with many years, label only the first, last, highest and lowest bars, so values never collide
+  const vals = yrs.map(y => y[1]), minV = Math.min(...vals);
+  const keep = yrs.length <= 14 ? null : new Set([0, yrs.length - 1, vals.indexOf(maxV), vals.indexOf(minV)]);
   const cols = yrs.map(([y, v], i) => {
     const peak = v === maxV;
     const col = h(`<div class="col${peak ? ' peak' : ''}" style="left:${cx(i)}px"></div>`);
     const val = h(`<div class="cv num" style="left:${cx(i)}px">${fmt(v)}</div>`);
     const yr = h(`<div class="yr num" style="left:${cx(i)}px">${y}</div>`);
     chart.appendChild(col); chart.appendChild(val); chart.appendChild(yr);
-    return { col, val, yr, v };
+    return { col, val, yr, v, show: !keep || keep.has(i) };
   });
   return (lt, t) => {
     bg(t); hd(lt);
     cols.forEach((c, i) => {
-      const a = 1.0 + i * .12;
+      const a = 1.0 + i * (OFF ? .09 : .12);
       const p = eOut(P(lt, a, a + .9));
       const hh = MAXH * c.v / maxV * p;
       c.col.style.height = hh + 'px';
       c.val.style.top = (BASE - hh - 32 - 8) + 'px';
-      c.val.style.opacity = P(lt, a + .45, a + .9);
+      c.val.style.opacity = c.show ? P(lt, a + .45, a + .9) : 0;
       c.yr.style.opacity = P(lt, a - .2, a + .3);
     });
     const pl = eInOut(P(lt, 2.4, 4.2));
@@ -637,10 +642,10 @@ window.SCENE_TIMES = SCENES.map(s => ({ id: s.id, start: s.start, end: s.end }))
 window.describe = function () {
   const o = outcomeData();
   const courts = (S.by_court || []).filter(([k]) => k !== 'לא זוהה').sort((a, b) => b[1] - a[1]).slice(0, COURT_TOP);
-  const yrs = (S.by_year || []).slice().sort((a, b) => a[0] - b[0]);
+  const yrs = (S.official_years || S.by_year || []).slice().sort((a, b) => a[0] - b[0]);
   const peak = yrs.reduce((m, y) => (y[1] > m[1] ? y : m), [0, -1]);
   const texts = {
-    s1: `פתיחה. איור של בניין משרד המשפטים החדש, במצלמה נעה לאט. הכותרת: נציבות תלונות הציבור על שופטים. מתחתיה מונה שעולה עד ${fmt(S.total_unique)}: ${fmt(S.total_unique)} מסמכים של הנציבות: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב ופרקי ספר ההחלטות. מאגר פתוח לחיפוש.`,
+    s1: `פתיחה. איור של בניין משרד המשפטים החדש, במצלמה נעה לאט. הכותרת: נציבות תלונות הציבור על שופטים. מתחתיה מונה שעולה עד ${fmt(S.total_unique)}: ${fmt(S.total_unique)} מסמכים ופרקי דוחות של הנציבות: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב, פרקי ספר ההחלטות ופרקי הדוחות השנתיים. מאגר פתוח לחיפוש.`,
     s2: `ציר זמן: הנציבות לאורך השנים. ` + (S.history || []).map(it => {
       const com = (S.by_commissioner || []).find(([name]) => it.what.includes(name));
       return `${it.when}: ${it.what}${com ? ` (${fmt(com[1])} החלטות במאגר)` : ''}.`;
@@ -648,7 +653,7 @@ window.describe = function () {
     s3: 'איך מטופלת תלונה: ארבעה שלבים המחוברים בקו. 1. תלונה מוגשת. 2. בירור: פנייה לשופט ולתיק. 3. תגובת השופט/ת. 4. החלטת הנציב.',
     s4: `סוגי ההחלטות, מתוך ${fmt(o.total)} תמציות, בתרשים טבעת ובפסים: ` + o.rows.map(r => `${r.k}: ${fmt(r.v)}${r.g ? ` (${r.g})` : ''}`).join('; ') + (o.unc ? `; לא סווג: ${fmt(o.unc)}.` : '.'),
     s5: `מאילו ערכאות הגיעו התלונות, בפסים אופקיים: ` + courts.map(([k, v]) => `${COURT_LABEL[k] || k}: ${fmt(v)}`).join('; ') + '.',
-    s6: `החלטות לפי שנה, בתרשים עמודות: ` + yrs.map(([y, v]) => `${y}: ${fmt(v)}`).join('; ') + `. השנה עם המספר הגבוה ביותר: ${peak[0]} (${fmt(peak[1])}).`,
+    s6: (S.official_years ? `תלונות שהתקבלו בנציבות בכל שנה, לפי הדוחות השנתיים, בתרשים עמודות: ` : `החלטות לפי שנה, בתרשים עמודות: `) + yrs.map(([y, v]) => `${y}: ${fmt(v)}`).join('; ') + `. השנה עם המספר הגבוה ביותר: ${peak[0]} (${fmt(peak[1])}).` + (S.official_years ? ` רק כ־${S.published_share}% מההחלטות מתפרסמות.` : ''),
     s7: `סיום. הכיתוב: חפשו בכל ההחלטות. כתובת האתר: ${URL_TEXT}. כרטיס בהיר עם לוגו יחידת ה־CDO והכיתוב: פותח ביחידת ה־CDO, משרד המשפטים.`,
   };
   return SCENES.map(s => ({ start: s.start, end: s.end, text: texts[s.id] }));

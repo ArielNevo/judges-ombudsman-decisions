@@ -1,5 +1,7 @@
 /* Lexical search engine: inverted index with BM25 over title / summary+tags / body.
-   Hebrew: optional prefix matching (ו/ה/ב/ל/מ/ש/כ clusters), exact phrases, OR / NOT, wildcard, fuzzy. */
+   Hebrew morphology without a dictionary: prefix clusters (ו/ה/ב/ל/מ/ש/כ), inflection suffixes and derived
+   forms (הומור → ההומור, בהומור, הומוריסטי), "=word" for one exact form only; exact phrases, OR / NOT,
+   wildcard, fuzzy. Every query term reports the forms it matched (hl.forms), so the UI can show them. */
 export const PREFIXES = ["וכש","וש","וה","וב","ול","ומ","וכ","שה","שב","של","שמ","מה","בה","לה","כש","כה","ו","ה","ב","ל","מ","ש","כ"];
 const STOP = new Set("של על את עם אל אם כי לא גם או אך רק זה זו זאת הוא היא הם הן כל כמו בין לפי אשר היה היתה יש אין כך כן עוד מה מי איך האם למה".split(" "));
 const TOKEN_RE = /[א-תa-z0-9]+(?:["'][א-ת]+)?/g;
@@ -61,6 +63,7 @@ export class Engine {
 
   expand(term, opt) {
     const out = new Set();
+    if (opt.exactForm) { if (this.post.has(term)) out.add(term); return out; }
     if (term.endsWith("*")) {
       const p = term.slice(0, -1);
       if (p.length < 2) return out;
@@ -73,6 +76,11 @@ export class Engine {
     if (opt.suffix !== false && /^[\u05D0-\u05EA]{2,}$/.test(term)) {
       const f = fold(term);
       for (const suf of SUFFIXES) { const ts = this.fbases.get(f + suf); if (ts) ts.forEach(t => (opt.prefix || t.startsWith(term.slice(0, 1))) && out.add(t)); }
+    }
+    // derived forms: the same stem followed by up to 5 more letters (הומור → הומוריסטי, הומוריסטית)
+    if (opt.derive !== false && /^[\u05D0-\u05EA]{5,}$/.test(term)) {
+      const f = fold(term);
+      for (const [b, ts] of this.fbases) if (b.length > f.length && b.length - f.length <= 5 && b.startsWith(f)) ts.forEach(t => (opt.prefix || t.startsWith(term.slice(0, 1))) && out.add(t));
     }
     if (opt.fuzzy && term.length >= 4) {
       const max = term.length >= 8 ? 2 : 1;
@@ -97,21 +105,21 @@ export class Engine {
 
   parse(q) {
     const groups = [], neg = [];
-    const re = /(-|NOT\s+)?(?:(כותרת|title|תקציר|head):)?("([^"]+)"|\S+)/gi;
+    const re = /(-|NOT\s+)?(?:(כותרת|title|תקציר|head):)?(=)?("([^"]+)"|\S+)/gi;
     let m, pendingOr = false;
     while ((m = re.exec(q))) {
-      const raw = m[3];
-      if (/^(OR|\||או)$/i.test(raw) && !m[1]) { pendingOr = true; continue; }
+      const raw = m[4], eq = !!m[3];
+      if (/^(OR|\||או)$/i.test(raw) && !m[1] && !eq) { pendingOr = true; continue; }
       const isNeg = !!m[1];
       const field = m[2] ? (/^(כותרת|title)$/i.test(m[2]) ? 0 : 1) : null;
       let atom;
-      if (m[4] !== undefined) {
-        const toks = tokenize(m[4]); if (!toks.length) continue;
-        atom = toks.length === 1 ? {type: "term", v: toks[0], field} : {type: "phrase", v: toks, field};
+      if (m[5] !== undefined) {
+        const toks = tokenize(m[5]); if (!toks.length) continue;
+        atom = toks.length === 1 ? {type: "term", v: toks[0], field, eq} : {type: "phrase", v: toks, field};
       } else {
         const star = raw.endsWith("*"), toks = tokenize(raw);
         if (!toks.length) continue;
-        atom = toks.length > 1 ? {type: "phrase", v: toks, field} : {type: "term", v: toks[0] + (star ? "*" : ""), field};
+        atom = toks.length > 1 ? {type: "phrase", v: toks, field} : {type: "term", v: toks[0] + (star ? "*" : ""), field, eq};
       }
       if (isNeg) { neg.push(atom); pendingOr = false; continue; }
       if (pendingOr && groups.length) groups[groups.length - 1].push(atom); else groups.push([atom]);
@@ -164,12 +172,16 @@ export class Engine {
   evalAtom(atom, opt, hl) {
     const fields = this.fieldsFor(atom, opt.field);
     if (atom.type === "term") {
-      const toks = this.expand(atom.v, opt);
+      const toks = this.expand(atom.v, atom.eq ? {...opt, exactForm: true} : opt);
       toks.forEach(t => hl.tokens.add(t));
+      if (hl.forms && !hl.forms.some(f => f.term === atom.v)) {
+        const forms = [...toks].map(t => [t, this.post.get(t)?.size || 0]).sort((a, b) => b[1] - a[1] || a[0].length - b[0].length);
+        hl.forms.push({term: atom.v, eq: !!atom.eq, forms});
+      }
       if (!toks.size) hl.missing.push(atom.v);
       const sc = this.scoreTokens(toks, fields);
       // safety net for rare words only: a common word already has plenty of whole-word matches
-      if (opt.substring && fields.includes(2) && !atom.v.endsWith("*") && atom.v.length >= 3 && sc.size < 15) {
+      if (opt.substring && !atom.eq && fields.includes(2) && !atom.v.endsWith("*") && atom.v.length >= 3 && sc.size < 15) {
         const sub = this.substring(atom.v);
         let added = 0;
         for (const [d, n] of sub) if (!sc.has(d)) { sc.set(d, .05 + .01 * Math.min(n, 10)); added++; }
@@ -196,7 +208,7 @@ export class Engine {
 
   /** returns {scores: Map(docIndex -> score), hl, empty, missing} */
   run(q, opt) {
-    const hl = {tokens: new Set(), phrases: [], missing: [], subs: []};
+    const hl = {tokens: new Set(), phrases: [], missing: [], subs: [], forms: []};
     const {groups, neg} = this.parse(q);
     let scores = null;
     if (!groups.length) scores = new Map(this.D.map((_, d) => [d, 0]));
@@ -212,7 +224,7 @@ export class Engine {
 
   /** "any word" scoring for natural-language questions: OR over content words */
   runLoose(q, opt) {
-    const hl = {tokens: new Set(), phrases: [], missing: [], subs: []};
+    const hl = {tokens: new Set(), phrases: [], missing: [], subs: [], forms: []};
     const words = tokenize(q).filter(w => !STOP.has(w) && w.length > 1);
     const scores = new Map();
     for (const w of words) for (const [d, s] of this.evalAtom({type: "term", v: w, field: null}, opt, hl)) scores.set(d, (scores.get(d) || 0) + s);

@@ -42,6 +42,13 @@ function run(bin, argv) {
 const vttTime = s => { const ms = Math.round(s * 1000); const hh = Math.floor(ms / 3600000), mm = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60, mmm = ms % 1000; return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}.${String(mmm).padStart(3, '0')}`; };
 
 const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+// official yearly totals from the annual reports (docs/data/official.json, scripts/05a_official_stats.py)
+const offPath = path.join(root, 'docs', 'data', 'official.json');
+if (fs.existsSync(offPath)) {
+  const off = JSON.parse(fs.readFileSync(offPath, 'utf8'));
+  stats.official_years = off.years.filter(r => r.year >= 2004 && r.year <= 2023 && r.complaints_received).map(r => [r.year, r.complaints_received]);
+  stats.published_share = off.summary.published_share_pct;
+}
 console.log(`stats: total_unique=${stats.total_unique}, ${stats.by_year?.length} years, ${stats.by_outcome?.length} outcomes, ${stats.history?.length} history items`);
 
 const browser = await puppeteer.launch({

@@ -36,6 +36,9 @@ MAXLEN = 384
 def corpus_texts():
     decisions = json.load(open(os.path.join(DATA, "decisions.json"), encoding="utf-8"))
     texts = json.load(open(os.path.join(DATA, "texts.json"), encoding="utf-8"))
+    extra = os.path.join(DATA, "texts-reports.json")          # annual-report chapters (05 writes them apart)
+    if os.path.exists(extra):
+        texts.update(json.load(open(extra, encoding="utf-8")))
     return decisions, texts
 
 

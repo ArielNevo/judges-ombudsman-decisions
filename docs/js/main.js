@@ -1,9 +1,9 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=7";
-import {Semantic, sentences} from "./semantic.js?v=7";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=7";
-import {renderOfficial} from "./official.js?v=7";
-const REL = "v=7";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=8";
+import {Semantic, sentences} from "./semantic.js?v=8";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=8";
+import {renderOfficial} from "./official.js?v=8";
+const REL = "v=8";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];

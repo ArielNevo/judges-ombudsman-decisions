@@ -221,7 +221,13 @@ function at(el) { const r = el.getBoundingClientRect(), s = stage.getBoundingCli
 
 const TR = 0.9;
 const SCENES = [];
-function def(id, dur, wipe, build) { SCENES.push({ id, dur, wipe, build }); }
+/* narration (render.mjs injects each clip's length): a scene lasts at least as long as its clip,
+   which starts NARR_LEAD s after the scene does and is followed by NARR_TAIL s of quiet */
+const NARR = Q.narration || {}, NARR_LEAD = 0.8, NARR_TAIL = 0.9;
+function def(id, dur, wipe, build) {
+  const n = NARR[id]?.dur;
+  SCENES.push({ id, dur: n ? Math.max(dur, NARR_LEAD + n + NARR_TAIL) : dur, wipe, build });
+}
 
 /* 1. Opening: the question, and a query being typed */
 def('s1', 6.5, null, sc => {
@@ -594,6 +600,7 @@ window.renderFrame = function (t) {
 
 /* ---------------- text for the WebVTT track and the on-page transcript ---------------- */
 window.DURATION = DURATION;
+window.SCENE_TIMES = SCENES.map(s => ({ id: s.id, start: s.start, end: s.end, narr: NARR[s.id] ? s.start + NARR_LEAD : null }));
 window.describe = function () {
   const texts = {
     s1: `איך עובד החיפוש באתר? הסבר קצר, בלי מילים טכניות. בתיבת החיפוש מוקלדת השאלה: ${QUERY}.`,

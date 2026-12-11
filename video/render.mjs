@@ -65,7 +65,28 @@ if (SEARCH) {
     df_judge: vals.filter(v => v.includes('שופט')).length, df_record: vals.filter(v => v.includes('הקלט')).length,
     model_mb: Math.round(du(modelDir) / 1048576),
   };
-  console.log('search:', JSON.stringify(stats.search));
+  // narration clips (video/narration/search/<id>.wav + lines.tsv), if present
+  const nd = path.join(here, 'narration', 'search');
+  const linesPath = path.join(nd, 'lines.tsv');
+  if (fs.existsSync(linesPath) && !args['no-narration']) {
+    stats.search.narration = {};
+    for (const line of fs.readFileSync(linesPath, 'utf8').split('\n').filter(Boolean)) {
+      const [id, text] = line.split('\t');
+      const wav = path.join(nd, `${id}.wav`);
+      if (!fs.existsSync(wav)) continue;
+      const buf = fs.readFileSync(wav);
+      // PCM WAV: find the "data" chunk and the byte rate in "fmt "
+      let off = 12, byteRate = 0, dataLen = 0;
+      while (off < buf.length - 8) {
+        const tag = buf.toString('ascii', off, off + 4), len = buf.readUInt32LE(off + 4);
+        if (tag === 'fmt ') byteRate = buf.readUInt32LE(off + 16);
+        if (tag === 'data') { dataLen = len; break; }
+        off += 8 + len + (len % 2);
+      }
+      stats.search.narration[id] = { dur: dataLen / byteRate, wav, text: text.replace(/[\u0591-\u05C7]/g, '').replace(/(^|\s)(ו?מ?)כול(?=\s)/g, '$1$2כל').replace(/מל(ים|ה)(?=[\s.,]|$)/g, 'מיל$1') };   // plene spelling once the niqqud is gone   // phonetic כּוֹל in the script, standard spelling in captions
+    }
+  }
+  console.log('search:', JSON.stringify({ ...stats.search, narration: Object.keys(stats.search.narration || {}).length }));
 }
 console.log(`stats: total_unique=${stats.total_unique}, ${stats.by_year?.length} years, ${stats.by_outcome?.length} outcomes, ${stats.history?.length} history items`);
 
@@ -132,6 +153,24 @@ try {
       await run(FFMPEG, [...common, '-pass', '2', '-movflags', '+faststart', tmp]);
       fs.rmSync(src);
       size = fs.statSync(tmp).size;
+    }
+    // narration: each clip delayed to its scene, mixed into one track and muxed (video stream copied)
+    const narr = SEARCH ? stats.search.narration : null;
+    if (narr && Object.keys(narr).length) {
+      const times = await page.evaluate(() => window.SCENE_TIMES);
+      const clips = times.filter(t => t.narr != null && narr[t.id]);
+      const inputs = clips.flatMap(c => ['-i', narr[c.id].wav]);
+      const chains = clips.map((c, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(c.narr * 1000)}:all=1[a${i}]`).join(';');
+      const mix = `${clips.map((_, i) => `[a${i}]`).join('')}amix=inputs=${clips.length}:normalize=0:dropout_transition=0,apad,atrim=0:${duration.toFixed(3)}[aout]`;
+      const withAudio = tmp.replace(/\.tmp\.mp4$/, '.av.mp4');
+      await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', tmp, ...inputs, '-filter_complex', `${chains};${mix}`,
+        '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-ac', '1', '-movflags', '+faststart', withAudio]);
+      fs.renameSync(withAudio, tmp);
+      size = fs.statSync(tmp).size;
+      // captions: the spoken words, one cue per scene, timed to the clip
+      const cap = 'WEBVTT\n\n' + clips.map((c, i) => `${i + 1}\n${vttTime(c.narr)} --> ${vttTime(c.narr + narr[c.id].dur)}\n${narr[c.id].text}\n`).join('\n');
+      fs.writeFileSync(OUT_VTT.replace(/\.he\.vtt$/, '.he.captions.vtt'), cap);
+      console.log(`narration: ${clips.length} clips mixed; captions written`);
     }
     fs.renameSync(tmp, OUT_MP4);
     console.log(`wrote ${OUT_MP4} (${(size / 1048576).toFixed(2)} MB)`);

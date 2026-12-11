@@ -1,9 +1,9 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=8";
-import {Semantic, sentences} from "./semantic.js?v=8";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=8";
-import {renderOfficial} from "./official.js?v=8";
-const REL = "v=8";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=9";
+import {Semantic, sentences} from "./semantic.js?v=9";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=9";
+import {renderOfficial} from "./official.js?v=9";
+const REL = "v=9";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -529,6 +529,10 @@ function howVideo() {
   const v = $("#how-video"), btn = $("#how-play");
   if (!v) return;
   transcript("media/search-guide.he.vtt", $("#how-transcript"));
+  transcript("media/search-guide.he.vtt", $("#about-transcript"));
+  // the same video sits in the search view and in "אודות": playing one pauses the other
+  const both = [v, $("#about-video")].filter(Boolean);
+  both.forEach(x => x.addEventListener("play", () => both.forEach(o => { if (o !== x && !o.paused) o.pause(); })));
   const sync = () => { btn.textContent = v.paused ? "▶ ניגון" : "❚❚ השהיה"; };
   v.addEventListener("play", sync); v.addEventListener("pause", sync); v.addEventListener("ended", sync);
   btn.onclick = () => (v.paused ? v.play() : v.pause());

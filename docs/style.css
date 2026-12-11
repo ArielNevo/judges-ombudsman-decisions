@@ -220,6 +220,9 @@ legend{font-weight:700;font-size:.92rem;padding:0}
 @media (max-width:860px){.story{grid-template-columns:1fr}}
 .story.rev{grid-template-columns:1fr 1.25fr}.story.rev .video-frame{order:2}
 @media (max-width:860px){.story.rev{grid-template-columns:1fr}.story.rev .video-frame{order:0}}
+.about-video{margin:6px 0 22px}
+.about-video figcaption{margin-top:12px;font-size:.95rem;line-height:1.6;color:var(--ink-2)}
+.about-video .ai-note{display:block;margin-top:4px;font-size:.82rem;color:var(--muted)}
 .g-vid{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--paper-2)}
 .video-frame{position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--sh-lg);background:var(--navy);aspect-ratio:16/9}
 .video-frame video{width:100%;height:100%;display:block;object-fit:cover}

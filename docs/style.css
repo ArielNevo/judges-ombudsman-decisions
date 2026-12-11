@@ -218,6 +218,9 @@ legend{font-weight:700;font-size:.92rem;padding:0}
 /* video + home sections */
 .story{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;align-items:center;margin:46px auto 0;max-width:1100px}
 @media (max-width:860px){.story{grid-template-columns:1fr}}
+.story.rev{grid-template-columns:1fr 1.25fr}.story.rev .video-frame{order:2}
+@media (max-width:860px){.story.rev{grid-template-columns:1fr}.story.rev .video-frame{order:0}}
+.g-vid{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--paper-2)}
 .video-frame{position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--sh-lg);background:var(--navy);aspect-ratio:16/9}
 .video-frame video{width:100%;height:100%;display:block;object-fit:cover}
 .video-frame::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none}
@@ -497,6 +500,17 @@ dialog.guide{width:min(920px,96vw)}
 .o-ax{fill:var(--muted);font-size:11px;font-family:var(--mono)}
 .o-val{fill:var(--ink);font-size:11px;font-family:var(--mono);font-weight:600}
 .o-lab{fill:var(--ink-2);font-size:11px;font-family:var(--mono)}
+.o-n{fill:var(--ink-2);font-size:10px;font-family:var(--mono)}
+.o-vert{font-family:inherit;font-size:10.5px;fill:var(--muted)}
+.o-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 6px}
+.o-mini>div{background:var(--paper);border-radius:12px;padding:8px 10px}
+.o-mini b{display:block;font-size:1.3rem;line-height:1.2}
+.o-mini b small{font-size:.7em;font-weight:500;color:var(--ink-2)}
+.o-mini span{display:block;font-size:.74rem;color:var(--muted);line-height:1.35}
+.o-note{margin:0 0 10px}
+.o-legend i.o-hatch-key{background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px);opacity:.7}
+.o-kpi small{font-size:.68rem;color:var(--muted)}
+@media (max-width:560px){.o-mini{grid-template-columns:1fr 1fr}.o-mini>div:last-child{grid-column:1/-1}}
 .o-na{fill:var(--muted);font-size:13px}
 .o-bar{cursor:pointer;outline:none}
 .o-bar:hover .o-mark,.o-bar:focus-visible .o-mark{filter:brightness(1.12)}

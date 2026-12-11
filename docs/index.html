@@ -6,7 +6,7 @@
 /* Pages caches index.html for ~10 minutes and it cannot carry a version in its own URL.
    Ask the server (no cache) which release is live; if this page is older, reload it under a fresh URL. */
 (function () {
-  var REL = "6";
+  var REL = "7";
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
     if (!v || v.rel === REL) return;
     var u = new URL(location.href); if (u.searchParams.get("rel") === v.rel) return;
@@ -28,7 +28,7 @@
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@300..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -88,6 +88,7 @@
         <span id="model-state" class="model-state" aria-live="polite"><i class="dot"></i><span>המודל ייטען בחיפוש הראשון</span><span class="bar-mini" hidden><i></i></span></span>
         <button type="button" id="morph-btn" class="morph on" aria-pressed="true" aria-label="חיפוש מורפולוגי" title="מוצא גם צורות אחרות של המילה: ההומור, בהומור, הומוריסטי"><i aria-hidden="true"></i>חיפוש מורפולוגי</button>
         <button type="button" id="syntax-btn" class="guide-btn" aria-haspopup="dialog"><span aria-hidden="true">?</span>מדריך חיפוש ותחביר מתקדם</button>
+        <button type="button" id="howvid-btn" class="guide-btn"><span aria-hidden="true">▶</span>איך החיפוש עובד? סרטון של שתי דקות</button>
       </div>
       <div class="suggest" id="suggest"></div>
       <div class="counters" id="counters"></div>
@@ -141,6 +142,22 @@
         <p id="story-desc" class="muted">סרטון שקט: תולדות הנציבות, איך מתבררת תלונה, סוגי ההחלטות ומאילו ערכאות מגיעות התלונות. המספרים מחושבים מהמאגר.</p>
         <button class="btn dark" type="button" id="story-play">▶ ניגון</button>
         <details class="how"><summary>תיאור מילולי של הסרטון</summary><div id="story-transcript" class="small"></div></details>
+      </div>
+    </section>
+
+    <section class="story rev reveal" id="howsearch" aria-labelledby="how-title">
+      <div class="video-frame">
+        <video id="how-video" controls playsinline preload="none" poster="media/search-guide.jpg" aria-describedby="how-desc">
+          <source src="media/search-guide.mp4" type="video/mp4">
+          <track kind="descriptions" srclang="he" label="תיאור" src="media/search-guide.he.vtt" default>
+        </video>
+      </div>
+      <div>
+        <span class="kicker">סרטון הדרכה · שתי דקות</span>
+        <h2 id="how-title">איך עובד החיפוש באתר, ואיך הוא נבנה</h2>
+        <p id="how-desc" class="muted">בלי מונחים טכניים: למה חיפוש רגיל מפספס החלטות, איך האתר מחפש בבת אחת לפי מילים ולפי משמעות, למה התשובה היא תמיד ציטוט מתוך ההחלטות, ואיך הכול רץ בדפדפן שלכם בלי שרת. הסרטון שקט, וכל ההסבר כתוב על המסך.</p>
+        <button class="btn dark" type="button" id="how-play">▶ ניגון</button>
+        <details class="how"><summary>תיאור מילולי של הסרטון</summary><div id="how-transcript" class="small"></div></details>
       </div>
     </section>
   </div>
@@ -398,6 +415,7 @@
       <button class="x" type="button" data-close-guide aria-label="סגירה">✕</button>
     </div>
     <div class="guide-body">
+      <p class="g-vid">חדשים כאן? <button type="button" class="link" data-howvid>▶ סרטון של שתי דקות: איך החיפוש עובד ואיך הוא נבנה</button></p>
       <section class="g-modes">
         <div class="g-card">
           <h3>✦ חיפוש חכם</h3>
@@ -503,6 +521,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

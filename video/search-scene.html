@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>search-guide scene</title>
+<!-- Silent Hebrew explainer: how the site's search works and how it was built, for viewers with no technical
+     background. Rendered by render.mjs --scene=search into docs/media/search-guide.{mp4,jpg,he.vtt}.
+     Same frame model as scene.html: window.renderFrame(t) draws a deterministic frame for time t. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=block" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b1230; --ink2:#14193d; --paper:#f6f3ec;
+  --amber:#f2a65a; --coral:#ff7a59; --blue:#2b3cff; --violet:#7b5cff; --cyan:#3ad1ff;
+  --mint:#7fe0b5; --red:#ff6b6b; --muted:#aeb4d6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:var(--ink)}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;font-family:Heebo,sans-serif;color:var(--paper)}
+.scene{position:absolute;inset:0;overflow:hidden;background:var(--ink);visibility:hidden;transform-origin:50% 50%}
+.num{font-family:'IBM Plex Mono',monospace;font-weight:500;letter-spacing:-.01em}
+.glow{position:absolute;border-radius:50%;pointer-events:none}
+.dots{position:absolute;inset:-40px;background-image:radial-gradient(rgba(246,243,236,.10) 1.2px,transparent 1.8px);background-size:32px 32px}
+svg.const{position:absolute;inset:0;width:1280px;height:720px}
+.line{display:block;overflow:hidden;padding:0 .04em .12em;margin-bottom:-.12em}
+.line>span{display:inline-block;will-change:transform}
+.hdr{position:absolute;top:44px;right:80px;text-align:right}
+.hdr .bar{width:64px;height:4px;border-radius:2px;background:linear-gradient(to left,var(--amber),var(--coral));margin:0 0 14px auto}
+.hdr h2{margin:0;font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:50px;line-height:1.15;color:var(--paper)}
+.hdr .sub{margin-top:6px;font-size:24px;color:var(--muted);font-weight:400}
+.abs{position:absolute}
+.pill{position:absolute;height:78px;border-radius:39px;border:2px solid rgba(58,209,255,.8);background:rgba(20,25,61,.92);box-shadow:0 0 40px rgba(58,209,255,.22),inset 0 0 30px rgba(43,60,255,.22);display:flex;align-items:center;padding:0 30px;gap:18px}
+.pill svg{flex:0 0 32px;width:32px;height:32px}
+.pill .q{flex:1;font-size:32px;font-weight:500;color:#e8f8ff;white-space:nowrap}
+.caret{display:inline-block;width:3px;height:34px;background:var(--cyan);vertical-align:-6px;margin-right:3px}
+.paper{position:absolute;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.cap{position:absolute;font-size:30px;font-weight:500;line-height:1.4;color:var(--paper);text-align:right}
+.cap b{color:var(--amber);font-weight:700}
+.cap.small{font-size:22px;color:var(--muted);font-weight:400}
+.lab{font-size:20px;color:var(--muted);font-weight:500;margin-bottom:10px}
+mark{background:transparent;color:inherit;border-radius:6px;padding:0 4px;margin:0 -4px}
+
+/* s1 */
+#s1 .txt{position:absolute;right:84px;top:150px;width:1000px;text-align:right}
+#s1 .rule{height:5px;border-radius:3px;background:linear-gradient(to left,var(--amber),var(--coral),var(--violet));margin:0 0 26px auto;width:0}
+#s1 h1{margin:0;font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:92px;line-height:1.1;color:var(--paper)}
+#s1 h1 .line:nth-child(2)>span{color:var(--amber)}
+#s1 .subt{margin-top:24px;font-size:32px;font-weight:500;color:var(--muted)}
+
+/* s2 */
+#s2 .doc{left:150px;top:350px;width:980px;padding:30px 40px 34px}
+#s2 .doc .lab{color:#5a6080}
+#s2 .doc .t{font-size:36px;font-weight:500;line-height:1.5}
+#s2 .scan{position:absolute;top:96px;height:56px;width:150px;border-radius:10px;background:rgba(58,209,255,.28);border:2px solid rgba(43,60,255,.5)}
+#s2 .x{position:absolute;left:24px;top:-26px;padding:8px 18px;border-radius:999px;background:var(--red);color:#fff;font-size:24px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#s2 svg.link{position:absolute;inset:0;width:1280px;height:720px;overflow:visible;z-index:3}
+#s2 .same{position:absolute;padding:6px 16px;border-radius:999px;background:var(--mint);color:var(--ink);font-size:22px;font-weight:700;z-index:4;white-space:nowrap}
+
+/* s3 */
+.lane{position:absolute;top:196px;width:500px;height:270px;border-radius:26px;background:rgba(20,25,61,.92);border:2px solid rgba(174,180,214,.22);padding:28px 32px;text-align:right}
+.lane .ic{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.lane .ic svg{width:44px;height:44px}
+.lane h3{margin:0;font-size:40px;font-weight:700;line-height:1.15}
+.lane p{margin:10px 0 0;font-size:25px;line-height:1.4;color:var(--muted)}
+#s3 svg.arr{position:absolute;inset:0;width:1280px;height:720px}
+#s3 .merged{position:absolute;left:440px;top:570px;width:400px;height:80px;border-radius:40px;background:var(--amber);color:var(--ink);font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+/* s4 */
+.blk{position:absolute;left:0;right:0;top:0;bottom:0}
+#s4 .word{position:absolute;top:210px;left:0;right:0;text-align:center;font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:120px;line-height:1.2;white-space:nowrap}
+#s4 .word span{display:inline-block}
+#s4 .word .core{color:var(--amber)}
+#s4 .row{position:absolute;right:120px;width:1040px;height:96px;display:flex;align-items:center;gap:28px}
+#s4 .row .w{flex:0 0 190px;font-size:46px;font-weight:700;text-align:right}
+#s4 .row .d{flex:0 0 380px;font-size:26px;color:var(--muted)}
+#s4 .row .track{position:relative;flex:0 0 330px;height:22px;border-radius:11px;background:rgba(174,180,214,.12)}
+#s4 .row .fill{position:absolute;right:0;top:0;height:22px;border-radius:11px;background:linear-gradient(to left,var(--amber),var(--coral));width:0}
+#s4 .row .k{font-size:24px;font-weight:700;color:var(--paper);white-space:nowrap}
+
+/* s5 */
+#s5 .map{position:absolute;left:56px;top:168px;width:720px;height:520px;border-radius:26px;background:rgba(20,25,61,.85);border:2px solid rgba(174,180,214,.18);overflow:hidden}
+#s5 .map svg{position:absolute;inset:0;width:720px;height:520px}
+#s5 .clab{position:absolute;padding:4px 12px;border-radius:999px;background:rgba(11,18,48,.82);border:1px solid rgba(174,180,214,.35);font-size:19px;font-weight:500;color:var(--paper);white-space:nowrap;transform:translate(50%,-50%)}
+#s5 .demo{position:absolute;left:18px;bottom:14px;font-size:16px;color:var(--muted)}
+#s5 .qlab{position:absolute;padding:6px 14px;border-radius:12px;background:var(--amber);color:var(--ink);font-size:20px;font-weight:700;white-space:nowrap;transform:translate(50%,-130%)}
+#s5 .hit{position:absolute;padding:8px 14px;border-radius:12px;background:var(--paper);color:var(--ink);font-size:19px;font-weight:500;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+
+/* s6 */
+#s6 .colh{position:absolute;top:186px;width:330px;text-align:center;font-size:26px;font-weight:700}
+#s6 .rc{position:absolute;width:330px;height:58px;border-radius:14px;background:rgba(20,25,61,.95);border:2px solid rgba(174,180,214,.25);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500;color:var(--paper);white-space:nowrap}
+#s6 .rc .st{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--amber);font-size:24px}
+#s6 .rank{position:absolute;width:40px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;color:var(--amber)}
+
+/* s7 */
+#s7 .ans{left:80px;top:180px;width:700px;padding:28px 34px 26px}
+#s7 .ans h4{margin:0 0 6px;font-size:22px;color:#5a6080;font-weight:500;display:flex;align-items:center;gap:12px}
+#s7 .ans h4 em{font-style:normal;font-size:18px;font-weight:700;padding:3px 12px;border-radius:999px;background:#e6f7ef;color:#0e6b4f}
+#s7 .qt{position:relative;font-size:29px;font-weight:500;line-height:1.5;margin-top:16px}
+#s7 .qt .hl{position:absolute;inset:4px -6px;border-radius:8px;background:rgba(242,166,90,.35);transform-origin:100% 50%;z-index:0}
+#s7 .qt span{position:relative;z-index:1}
+#s7 .ref{display:inline-block;min-width:30px;height:30px;border-radius:8px;background:var(--blue);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;text-align:center;line-height:30px;margin-right:6px;vertical-align:3px}
+#s7 .srcs{display:flex;gap:12px;margin-top:22px}
+#s7 .src{padding:8px 16px;border-radius:12px;background:#eceaf6;font-size:20px;font-weight:500;color:var(--ink)}
+
+/* s8 */
+#s8 .pnode{position:absolute;width:270px;margin-right:-135px;top:208px;text-align:center}
+#s8 .circ{position:relative;width:130px;height:130px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 35%,#222a63,#121844);border:3px solid rgba(174,180,214,.35);display:flex;align-items:center;justify-content:center}
+#s8 .circ svg{width:60px;height:60px}
+#s8 .badge{position:absolute;top:-6px;right:-6px;width:40px;height:40px;border-radius:50%;background:var(--amber);color:var(--ink);font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:21px;display:flex;align-items:center;justify-content:center}
+#s8 .plabel{margin-top:22px;font-size:30px;font-weight:700;line-height:1.25}
+#s8 .pdesc{margin-top:8px;font-size:22px;line-height:1.35;color:var(--muted)}
+#s8 svg.flow{position:absolute;inset:0;width:1280px;height:720px}
+#s8 .banner{position:absolute;left:190px;right:190px;top:590px;height:76px;border-radius:38px;background:rgba(242,166,90,.14);border:2px solid var(--amber);display:flex;align-items:center;justify-content:center;font-size:29px;font-weight:700;color:var(--paper)}
+
+/* s9 */
+#s9 .bc{position:absolute;top:200px;width:350px;height:330px;border-radius:26px;background:rgba(20,25,61,.92);border:2px solid rgba(174,180,214,.22);padding:30px 30px;text-align:right}
+#s9 .bc .ic{width:84px;height:84px;border-radius:22px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:34px}
+#s9 .bc .ic svg{width:46px;height:46px}
+#s9 .bc h3{margin:0;font-size:34px;font-weight:700;line-height:1.2}
+#s9 .bc p{margin:12px 0 0;font-size:23px;line-height:1.45;color:var(--muted)}
+
+/* s10 */
+#s10 h2{position:absolute;top:70px;left:0;right:0;margin:0;text-align:center;font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:80px;line-height:1.15}
+#s10 .tips{position:absolute;top:208px;left:60px;right:60px;display:flex;justify-content:center;gap:18px}
+#s10 .tip{padding:14px 22px;border-radius:16px;background:rgba(20,25,61,.92);border:2px solid rgba(174,180,214,.25);font-size:25px;font-weight:500;white-space:nowrap}
+#s10 .tip code{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--amber);direction:rtl;unicode-bidi:isolate}
+#s10 .url{flex:1;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:27px;color:#d9f6ff;text-align:left;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+#s10 .card{position:absolute;top:462px;left:50%;width:520px;margin-left:-260px;height:180px;border-radius:24px;background:var(--paper);box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;align-items:center;gap:22px;padding:0 30px 0 20px}
+#s10 .card .t{flex:1;color:var(--ink);font-size:27px;font-weight:700;line-height:1.35;text-align:right}
+#s10 .card img{width:150px;height:150px;object-fit:contain;flex:0 0 150px}
+
+.wedge{position:absolute;z-index:50;pointer-events:none;opacity:0}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+'use strict';
+/* ---------------- data (injected by render.mjs) ---------------- */
+const S = window.STATS;
+if (!S || !S.search) throw new Error('window.STATS.search missing (render.mjs --scene=search injects it)');
+const Q = S.search;
+const MEDIA = '../docs/media/';
+const fmt = n => Number(n).toLocaleString('en-US');
+const QUERY = 'שופט שצעק על בעל דין';
+
+/* ---------------- easing ---------------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const eOut = x => 1 - Math.pow(1 - x, 3);
+const eOut5 = x => 1 - Math.pow(1 - x, 5);
+const eInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eBack = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const bell = x => x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x);
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+/* fade in at a, out at b (each over d seconds) */
+const win = (lt, a, b, d = .5) => eOut(P(lt, a, a + d)) * (1 - eInOut(P(lt, b, b + d)));
+
+/* ---------------- helpers ---------------- */
+const stage = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
+const sv = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (parent) parent.appendChild(n); return n; };
+function rise(el, p, dy = 28) { el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; }
+function lineUp(el, p) { el.style.transform = `translateY(${(1 - p) * 115}%)`; }
+const SEARCH_ICON = c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"><circle cx="20" cy="20" r="13"/><path d="M30 30l12 12"/></svg>`;
+
+function addBg(scene, glows) {
+  const items = glows.map(g => {
+    const el = h(`<div class="glow"></div>`);
+    el.style.width = el.style.height = (g.r * 2) + 'px';
+    el.style.background = `radial-gradient(circle, ${g.c} 0%, ${g.c}00 68%)`;
+    el.style.opacity = g.o ?? .5;
+    scene.appendChild(el);
+    return { el, ...g };
+  });
+  const dots = h(`<div class="dots"></div>`); scene.appendChild(dots);
+  return t => {
+    for (const g of items) {
+      const x = g.x + Math.sin(t * (g.sp ?? .25) + (g.ph ?? 0)) * 60 - g.r;
+      const y = g.y + Math.cos(t * (g.sp ?? .25) * .8 + (g.ph ?? 0)) * 40 - g.r;
+      g.el.style.transform = `translate(${x}px,${y}px)`;
+    }
+    dots.style.transform = `translate(${(t * 6) % 32}px,${(t * 3) % 32}px)`;
+  };
+}
+function addConstellation(scene, seed, n, color, opacity, box = [0, 0, 1280, 720]) {
+  const r = rng(seed);
+  const svg = sv('svg', { class: 'const', viewBox: '0 0 1280 720' }); svg.style.opacity = opacity;
+  const nodes = [];
+  for (let i = 0; i < n; i++) nodes.push({ x: box[0] + r() * (box[2] - box[0]), y: box[1] + r() * (box[3] - box[1]), a: r() * 6.28, s: .15 + r() * .25, R: 14 + r() * 26, rad: 1.6 + r() * 2.4 });
+  const lines = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) lines.push({ l: sv('line', { stroke: color, 'stroke-width': 1 }, svg), i, j });
+  const circles = nodes.map(nd => sv('circle', { r: nd.rad, fill: color }, svg));
+  scene.appendChild(svg);
+  return t => {
+    const pos = nodes.map(nd => [nd.x + Math.cos(t * nd.s + nd.a) * nd.R, nd.y + Math.sin(t * nd.s * 1.3 + nd.a) * nd.R]);
+    pos.forEach((p, k) => { circles[k].setAttribute('cx', p[0].toFixed(1)); circles[k].setAttribute('cy', p[1].toFixed(1)); });
+    for (const { l, i, j } of lines) {
+      const d = Math.hypot(pos[i][0] - pos[j][0], pos[i][1] - pos[j][1]), o = d < 190 ? (1 - d / 190) * .9 : 0;
+      l.setAttribute('stroke-opacity', o.toFixed(3));
+      if (o > 0) { l.setAttribute('x1', pos[i][0].toFixed(1)); l.setAttribute('y1', pos[i][1].toFixed(1)); l.setAttribute('x2', pos[j][0].toFixed(1)); l.setAttribute('y2', pos[j][1].toFixed(1)); }
+    }
+  };
+}
+function header(scene, title, sub) {
+  const el = h(`<div class="hdr"><div class="bar"></div><h2>${title}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`);
+  scene.appendChild(el);
+  const bar = el.querySelector('.bar'), h2 = el.querySelector('h2'), sb = el.querySelector('.sub');
+  return lt => {
+    bar.style.width = (64 * eOut(P(lt, .35, 1.0))) + 'px';
+    rise(h2, eOut(P(lt, .45, 1.15)), 24);
+    if (sb) rise(sb, eOut(P(lt, .7, 1.4)), 18);
+  };
+}
+function mkScene(id) { const el = h(`<div class="scene" id="${id}"></div>`); stage.appendChild(el); return el; }
+/* element position relative to the stage, measured once the scene is at rest (no wipe or scale) */
+function at(el) { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
+
+const TR = 0.9;
+const SCENES = [];
+function def(id, dur, wipe, build) { SCENES.push({ id, dur, wipe, build }); }
+
+/* 1. Opening: the question, and a query being typed */
+def('s1', 6.5, null, sc => {
+  const bg = addBg(sc, [{ c: '#7b5cff', x: 1080, y: 120, r: 400, o: .38, sp: .3 }, { c: '#3ad1ff', x: 220, y: 620, r: 340, o: .22, sp: .22, ph: 2 }]);
+  const cons = addConstellation(sc, 11, 14, '#3ad1ff', .45, [40, 40, 700, 300]);
+  const txt = h(`<div class="txt"><div class="rule"></div>
+      <h1><span class="line"><span>איך עובד</span></span><span class="line"><span>החיפוש באתר?</span></span></h1>
+      <div class="subt">הסבר קצר, בלי מילים טכניות</div></div>`);
+  sc.appendChild(txt);
+  const pill = h(`<div class="pill" style="right:84px;top:520px;width:760px">${SEARCH_ICON('#3ad1ff')}<div class="q"><span class="u"></span><span class="caret"></span></div></div>`);
+  sc.appendChild(pill);
+  const rule = txt.querySelector('.rule'), lines = txt.querySelectorAll('.line>span'), subt = txt.querySelector('.subt'), u = pill.querySelector('.u'), caret = pill.querySelector('.caret');
+  return (lt, t) => {
+    bg(t); cons(t);
+    rule.style.width = (160 * eOut(P(lt, .4, 1.3))) + 'px';
+    lineUp(lines[0], eOut5(P(lt, .5, 1.4)));
+    lineUp(lines[1], eOut5(P(lt, .75, 1.65)));
+    rise(subt, eOut(P(lt, 1.4, 2.1)), 18);
+    rise(pill, eOut(P(lt, 2.0, 2.6)), 20);
+    const pt = P(lt, 2.6, 4.4);
+    u.textContent = QUERY.slice(0, Math.round(QUERY.length * pt));
+    caret.style.opacity = pt < 1 ? 1 : (Math.floor((lt - 4.4) / .5) % 2 === 0 ? 1 : 0);
+  };
+});
+
+/* 2. The problem: same idea, different words */
+def('s2', 11.5, 'right', sc => {
+  const bg = addBg(sc, [{ c: '#2b3cff', x: 260, y: 200, r: 420, o: .4, sp: .2 }, { c: '#ff7a59', x: 1150, y: 650, r: 320, o: .18, sp: .25, ph: 1 }]);
+  const hd = header(sc, 'הבעיה: אותו רעיון, מילים אחרות');
+  const pill = h(`<div class="pill" style="right:150px;top:198px;width:640px">${SEARCH_ICON('#3ad1ff')}<div class="q">שופט <mark class="m1">שצעק</mark> על בעל דין</div></div>`);
+  sc.appendChild(pill);
+  const doc = h(`<div class="paper doc"><div class="lab">מתוך החלטה 701-26 של הנציבות</div>
+      <div class="t">לטענתו, אב בית הדין <mark class="m2">הרים את קולו</mark>, דפק על השולחן, השתיק אותו…</div>
+      <div class="scan"></div><div class="x">✕ המילה "צעק" לא מופיעה כאן</div></div>`);
+  sc.appendChild(doc);
+  const svg = sv('svg', { class: 'link', viewBox: '0 0 1280 720' }); sc.appendChild(svg);
+  const path = sv('path', { fill: 'none', stroke: '#7fe0b5', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': '2 10' }, svg);
+  const same = h(`<div class="same">אותה משמעות</div>`); sc.appendChild(same);
+  const cap = h(`<div class="cap" style="right:150px;left:150px;top:600px;text-align:center">אדם מבין מיד שזה אותו עניין. חיפוש רגיל, שמשווה אותיות, מפספס.</div>`);
+  sc.appendChild(cap);
+  const m1 = pill.querySelector('.m1'), m2 = doc.querySelector('.m2'), scan = doc.querySelector('.scan'), x = doc.querySelector('.x');
+  let geo = null;
+  return (lt, t) => {
+    bg(t); hd(lt);
+    rise(pill, eOut(P(lt, 1.0, 1.6)), 20);
+    m1.style.background = `rgba(242,166,90,${.45 * eOut(P(lt, 1.8, 2.3))})`;
+    rise(doc, eOut(P(lt, 2.2, 2.9)), 30);
+    // the "letters" search sweeps the text looking for "צעק"
+    const ps = P(lt, 3.6, 5.6);
+    scan.style.opacity = ps > 0 && ps < 1 ? 1 : 0;
+    scan.style.right = lerp(30, 800, eInOut(ps)) + 'px';
+    scan.style.top = (ps < .5 ? 92 : 146) + 'px';
+    const px = eOut(P(lt, 5.7, 6.2)); x.style.opacity = px; x.style.transform = `scale(${px <= 0 ? .6 : eBack(px)})`;
+    // the meaning link
+    const pl = P(lt, 7.0, 8.2);
+    if (pl > 0 && !geo) {
+      const a = at(m1), b = at(m2);
+      geo = { x1: a.x + a.w / 2, y1: a.y + a.h, x2: b.x + b.w / 2, y2: b.y };
+      const { x1, y1, x2, y2 } = geo, my = (y1 + y2) / 2;
+      path.setAttribute('d', `M${x1},${y1 + 4} C${x1},${my} ${x2},${my} ${x2},${y2 - 4}`);
+      same.style.left = ((x1 + x2) / 2 - 90) + 'px'; same.style.top = (my - 22) + 'px';
+    }
+    if (geo) {
+      const len = path.getTotalLength();
+      path.setAttribute('stroke-dasharray', `${len}`); path.setAttribute('stroke-dashoffset', `${len * (1 - eInOut(pl))}`);
+    }
+    path.style.opacity = pl > 0 ? 1 : 0;
+    const pm = eOut(P(lt, 7.8, 8.4));
+    m2.style.background = `rgba(127,224,181,${.55 * pm})`;
+    same.style.opacity = pm; same.style.transform = `scale(${pm <= 0 ? .7 : eBack(pm)})`;
+    x.style.opacity = px * (1 - .35 * pm);
+    rise(cap, eOut(P(lt, 8.8, 9.5)), 18);
+  };
+});
+
+/* 3. Two ways at once */
+const IC_BOOK = c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h13a5 5 0 0 1 5 5v27a4 4 0 0 0-4-4H8z"/><path d="M40 8H29a3 3 0 0 0-3 3"/><path d="M40 8v28H30"/><path d="M13 16h7M13 22h7M13 28h5"/></svg>`;
+const IC_MAP = c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="4"/><circle cx="34" cy="10" r="3"/><circle cx="30" cy="32" r="5"/><circle cx="12" cy="36" r="3"/><path d="M15 16l12 13M14 33l11-1M31 13l-1 14"/></svg>`;
+def('s3', 11, 'bottom', sc => {
+  const bg = addBg(sc, [{ c: '#7b5cff', x: 640, y: 380, r: 460, o: .28, sp: .2 }]);
+  const hd = header(sc, 'לכן האתר מחפש בשתי דרכים בבת אחת');
+  const a = h(`<div class="lane" style="right:80px"><div class="ic" style="background:rgba(242,166,90,.16)">${IC_BOOK('#f2a65a')}</div><h3>לפי מילים</h3><p>כמו המפתח בסוף ספר: איפה מופיעה כל מילה, בכל צורותיה</p></div>`);
+  const b = h(`<div class="lane" style="left:80px"><div class="ic" style="background:rgba(58,209,255,.16)">${IC_MAP('#3ad1ff')}</div><h3>לפי משמעות</h3><p>כמו ספרן ותיק: מה דומה במהות למה שביקשתם, גם במילים אחרות</p></div>`);
+  sc.appendChild(a); sc.appendChild(b);
+  const svg = sv('svg', { class: 'arr', viewBox: '0 0 1280 720' }); sc.appendChild(svg);
+  const pa = sv('path', { d: 'M930,472 C930,540 760,540 760,568', fill: 'none', stroke: '#f2a65a', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+  const pb = sv('path', { d: 'M350,472 C350,540 520,540 520,568', fill: 'none', stroke: '#3ad1ff', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+  const merged = h(`<div class="merged">רשימת תוצאות אחת</div>`); sc.appendChild(merged);
+  return (lt, t) => {
+    bg(t); hd(lt);
+    rise(a, eOut(P(lt, 1.2, 1.9)), 30);
+    rise(b, eOut(P(lt, 2.6, 3.3)), 30);
+    for (const [p, s] of [[pa, 5.2], [pb, 5.4]]) { const L = p.getTotalLength(); p.setAttribute('stroke-dasharray', L); p.setAttribute('stroke-dashoffset', L * (1 - eInOut(P(lt, s, s + 1)))); }
+    const pm = eOut(P(lt, 6.3, 6.9)); merged.style.opacity = pm; merged.style.transform = `scale(${pm <= 0 ? .8 : eBack(pm)})`;
+  };
+});
+
+/* 4. Way 1: words */
+def('s4', 14, 'right', sc => {
+  const bg = addBg(sc, [{ c: '#f2a65a', x: 1100, y: 560, r: 380, o: .18, sp: .2 }, { c: '#2b3cff', x: 220, y: 200, r: 380, o: .32, sp: .25, ph: 2 }]);
+  const hd = header(sc, 'דרך 1: לפי מילים', 'המפתח בסוף הספר');
+  // A: prefixes and suffixes
+  const A = h(`<div class="blk"><div class="word"><span class="pre">וה</span><span class="core">שופט</span><span class="suf">ים</span></div>
+      <div class="cap" style="right:140px;left:140px;top:420px;text-align:center">האתר מוריד תחיליות וסיומות.<br>חיפוש של <b>שופט</b> מוצא גם <b>והשופטים</b>, <b>שופטת</b> ו<b>שופטיו</b>.</div></div>`);
+  // B: rare words weigh more
+  const rows = [
+    { w: 'שופט', d: `מופיעה ב־${fmt(Q.df_judge)} מתוך ${fmt(Q.n_decisions)} החלטות`, v: .14, k: 'משקל נמוך' },
+    { w: 'הקלטה', d: `מופיעה רק ב־${fmt(Q.df_record)} החלטות`, v: .92, k: 'משקל גבוה' },
+  ];
+  const B = h(`<div class="blk">${rows.map((r, i) => `<div class="row" style="top:${238 + i * 116}px"><div class="w">${r.w}</div><div class="d">${r.d.replace(/(\d[\d,]*)/g, '<span class="num">$1</span>')}</div><div class="track"><div class="fill"></div></div><div class="k">${r.k}</div></div>`).join('')}
+      <div class="cap" style="right:140px;left:140px;top:500px;text-align:center">מילה נדירה מספרת יותר על המסמך,<br>ולכן התאמה שלה שווה יותר.</div></div>`);
+  // C: where the word appears
+  const places = [{ w: 'בכותרת', v: 1, k: '×3' }, { w: 'בתקציר', v: 1.6 / 3, k: '×1.6' }, { w: 'בגוף הטקסט', v: 1 / 3, k: '×1' }];
+  const C = h(`<div class="blk">${places.map((r, i) => `<div class="row" style="top:${222 + i * 96}px"><div class="w" style="font-size:38px;flex-basis:250px">${r.w}</div><div class="track" style="flex-basis:520px"><div class="fill"></div></div><div class="k num" style="font-size:30px">${r.k}</div></div>`).join('')}
+      <div class="cap" style="right:140px;left:140px;top:530px;text-align:center">מילה שמופיעה בכותרת מעידה שהמסמך עוסק בה.</div></div>`);
+  [A, B, C].forEach(x => sc.appendChild(x));
+  const pre = A.querySelector('.pre'), suf = A.querySelector('.suf'), core = A.querySelector('.core'), capA = A.querySelector('.cap');
+  const fillsB = [...B.querySelectorAll('.fill')], rowsB = [...B.querySelectorAll('.row')], capB = B.querySelector('.cap');
+  const fillsC = [...C.querySelectorAll('.fill')], rowsC = [...C.querySelectorAll('.row')], capC = C.querySelector('.cap');
+  return (lt, t) => {
+    bg(t); hd(lt);
+    A.style.opacity = win(lt, 1.0, 5.0);
+    const pp = eInOut(P(lt, 2.0, 3.0));
+    pre.style.opacity = 1 - .85 * pp; pre.style.transform = `translateY(${-60 * pp}px) scale(${1 - .3 * pp})`;
+    suf.style.opacity = 1 - .85 * pp; suf.style.transform = `translateY(${60 * pp}px) scale(${1 - .3 * pp})`;
+    core.style.textShadow = `0 0 ${30 * pp}px rgba(242,166,90,${.6 * pp})`;
+    rise(capA, eOut(P(lt, 2.8, 3.4)), 16);
+    B.style.opacity = win(lt, 5.4, 9.6);
+    rowsB.forEach((r, i) => { rise(r, eOut(P(lt, 5.6 + i * .5, 6.2 + i * .5)), 20); fillsB[i].style.width = (rows[i].v * 100 * eOut(P(lt, 6.4 + i * .5, 7.4 + i * .5))) + '%'; });
+    rise(capB, eOut(P(lt, 7.6, 8.2)), 16);
+    C.style.opacity = win(lt, 10.0, 99);
+    rowsC.forEach((r, i) => { rise(r, eOut(P(lt, 10.1 + i * .3, 10.7 + i * .3)), 20); fillsC[i].style.width = (places[i].v * 100 * eOut(P(lt, 10.5 + i * .3, 11.4 + i * .3))) + '%'; });
+    rise(capC, eOut(P(lt, 11.6, 12.2)), 16);
+  };
+});
+
+/* 5. Way 2: meaning, as a map where similar ideas sit close together */
+def('s5', 17, 'right', sc => {
+  const bg = addBg(sc, [{ c: '#3ad1ff', x: 420, y: 420, r: 440, o: .2, sp: .2 }, { c: '#7b5cff', x: 1150, y: 200, r: 320, o: .25, sp: .25, ph: 2 }]);
+  const hd = header(sc, 'דרך 2: לפי משמעות', 'מפה שבה רעיונות דומים יושבים קרוב');
+  const map = h(`<div class="map"><div class="demo">המחשה</div></div>`); sc.appendChild(map);
+  const svg = sv('svg', { viewBox: '0 0 720 520' }); map.appendChild(svg);
+  const CL = [
+    { x: 180, y: 130, l: 'עיכוב במתן החלטה' }, { x: 520, y: 150, l: 'צעקות והתבטאויות' }, { x: 560, y: 380, l: 'ניגוד עניינים' },
+    { x: 200, y: 390, l: 'הקלטת דיונים' }, { x: 370, y: 270, l: 'ייצוג ושכר טרחה' },
+  ];
+  const r = rng(5), gauss = () => (r() + r() + r() - 1.5) / 1.5;
+  const lnG = sv('g', {}, svg);
+  const dots = [];
+  CL.forEach((c, ci) => { for (let i = 0; i < 24; i++) dots.push({ ci, x: c.x + gauss() * 78, y: c.y + gauss() * 62, d: r() }); });
+  dots.forEach(d => { d.el = sv('circle', { cx: d.x.toFixed(1), cy: d.y.toFixed(1), r: 5, fill: '#8fa2ff' }, svg); });
+  const labs = CL.map(c => { const e = h(`<div class="clab">${c.l}</div>`); e.style.right = (720 - c.x) + 'px'; e.style.top = (c.y - 70) + 'px'; map.appendChild(e); return e; });
+  // the query lands near the "raised voice" cluster
+  const qx = 470, qy = 175;
+  const near = dots.filter(d => d.ci === 1).map(d => ({ d, dist: Math.hypot(d.x - qx, d.y - qy) })).sort((a, b) => a.dist - b.dist).slice(0, 6).map(o => o.d);
+  const lines = near.map(d => sv('line', { x1: qx, y1: qy, x2: d.x.toFixed(1), y2: d.y.toFixed(1), stroke: '#f2a65a', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, lnG));
+  const qd = sv('circle', { cx: qx, cy: qy, r: 11, fill: '#f2a65a', stroke: '#0b1230', 'stroke-width': 3 }, svg);
+  const qring = sv('circle', { cx: qx, cy: qy, r: 11, fill: 'none', stroke: '#f2a65a', 'stroke-width': 2 }, svg);
+  const qlab = h(`<div class="qlab">${QUERY}</div>`); qlab.style.right = (720 - qx) + 'px'; qlab.style.top = qy + 'px'; map.appendChild(qlab);
+  const hit = h(`<div class="hit">״הרים את קולו, דפק על השולחן״</div>`); map.appendChild(hit);
+  hit.style.left = '410px'; hit.style.top = '240px';
+  const caps = [
+    [1.2, `כל קטע מכל החלטה קיבל נקודה על מפה.<br><span class="small">${fmt(Q.passages)} קטעים</span>`],
+    [5.2, 'קטעים שעוסקים באותו עניין יושבים קרוב, <b>גם כשהמילים שונות</b>.'],
+    [9.0, 'גם השאלה שלכם מקבלת נקודה, והאתר מביא את הקטעים הקרובים אליה.'],
+    [13.2, '<span class="small">את המקומות קבע מודל שפה קטן, שלמד מכמויות גדולות של טקסט אילו ביטויים מופיעים בהקשרים דומים.</span>'],
+  ].map(([a, html], i) => { const e = h(`<div class="cap" style="right:70px;width:410px;top:${184 + [0, 116, 258, 402][i]}px;font-size:28px">${html}</div>`); sc.appendChild(e); return { a, e }; });
+  caps.forEach(c => c.e.querySelectorAll('.small').forEach(s => { s.style.cssText = 'display:block;font-size:22px;color:var(--muted);font-weight:400;margin-top:4px'; }));
+  return (lt, t) => {
+    bg(t); hd(lt);
+    rise(map, eOut(P(lt, .8, 1.4)), 24);
+    const pick = P(lt, 10.4, 11.2);
+    dots.forEach(d => {
+      const p = eOut(P(lt, 1.4 + d.d * 2.4, 1.9 + d.d * 2.4));
+      const clu = P(lt, 5.2, 6.8);
+      // dots start scattered, then drift into their clusters (similar passages end up close)
+      const sx = 360 + (d.x - 360) * 1.0 + Math.sin(d.d * 40) * 150 * (1 - eInOut(clu));
+      const sy = 260 + (d.y - 260) * 1.0 + Math.cos(d.d * 50) * 120 * (1 - eInOut(clu));
+      d.el.setAttribute('cx', sx.toFixed(1)); d.el.setAttribute('cy', sy.toFixed(1));
+      const isNear = near.includes(d), dim = pick * (isNear ? 0 : .55);
+      d.el.setAttribute('r', (5 * p + (isNear ? 3 * eOut(pick) : 0)).toFixed(2));
+      d.el.setAttribute('fill', isNear && pick > 0 ? '#ffd29e' : '#8fa2ff');
+      d.el.style.opacity = p * (1 - dim);
+    });
+    labs.forEach((e, i) => { e.style.opacity = eOut(P(lt, 6.6 + i * .25, 7.2 + i * .25)) * (1 - .5 * pick * (i !== 1)); });
+    const pq = P(lt, 9.0, 10.2), qe = eInOut(pq);
+    const fx = lerp(760, qx, qe), fy = lerp(40, qy, qe);
+    qd.setAttribute('cx', fx.toFixed(1)); qd.setAttribute('cy', fy.toFixed(1)); qd.style.opacity = pq > 0 ? 1 : 0;
+    const ring = lt > 10.2 ? (lt - 10.2) % 1.6 / 1.6 : 0;
+    qring.setAttribute('cx', fx.toFixed(1)); qring.setAttribute('cy', fy.toFixed(1));
+    qring.setAttribute('r', (11 + 26 * ring).toFixed(1)); qring.style.opacity = lt > 10.2 ? (1 - ring) * .8 : 0;
+    qlab.style.opacity = eOut(P(lt, 10.0, 10.5));
+    lines.forEach((l, i) => { const p = eOut(P(lt, 10.4 + i * .08, 11.0 + i * .08)); l.setAttribute('x2', lerp(qx, near[i].x, p).toFixed(1)); l.setAttribute('y2', lerp(qy, near[i].y, p).toFixed(1)); l.style.opacity = p > 0 ? .9 : 0; });
+    rise(hit, eOut(P(lt, 11.4, 12.0)), 12);
+    caps.forEach((c, i) => { const p = eOut(P(lt, c.a, c.a + .7)); const later = caps[i + 1] && i < 2 ? P(lt, caps[i + 1].a, caps[i + 1].a + .6) : 0; rise(c.e, p, 18); c.e.style.opacity = p * (1 - .45 * later); });
+  };
+});
+
+/* 6. The two lists merge */
+def('s6', 12, 'bottom', sc => {
+  const bg = addBg(sc, [{ c: '#f2a65a', x: 640, y: 420, r: 360, o: .16, sp: .2 }, { c: '#2b3cff', x: 160, y: 200, r: 360, o: .3, sp: .25 }]);
+  const hd = header(sc, 'שתי הרשימות מתאחדות');
+  /* illustrative labels, not the site's actual results for the query */
+  const words = ['צעקות באולם', 'התבטאות פוגענית', 'שופט שקטע עדים', 'טון תקיף בדיון', 'צעקה בפרוטוקול'];
+  const meaning = ['הרים את קולו בדיון', 'צעקות באולם', 'יחס משפיל לבעל דין', 'התבטאות פוגענית', 'דפק על השולחן'];
+  const merged = ['צעקות באולם', 'התבטאות פוגענית', 'הרים את קולו בדיון', 'שופט שקטע עדים', 'יחס משפיל לבעל דין'];
+  const both = new Set(words.filter(w => meaning.includes(w)));
+  const X = { r: 870, m: 475, l: 80 }, Y = i => 238 + i * 72;
+  const hR = h(`<div class="colh" style="left:${X.r}px;color:#f2a65a">לפי מילים</div>`), hL = h(`<div class="colh" style="left:${X.l}px;color:#3ad1ff">לפי משמעות</div>`), hM = h(`<div class="colh" style="left:${X.m}px;color:var(--paper)">התוצאות</div>`);
+  [hR, hL, hM].forEach(e => sc.appendChild(e));
+  const cards = [];
+  const mk = (label, col, i) => { const e = h(`<div class="rc">${label}${both.has(label) ? '<span class="st">★</span>' : ''}</div>`); sc.appendChild(e); const j = merged.indexOf(label); cards.push({ e, label, x0: X[col], y0: Y(i), j, col, i }); };
+  words.forEach((w, i) => mk(w, 'r', i));
+  meaning.forEach((w, i) => mk(w, 'l', i));
+  const ranks = merged.map((_, j) => { const e = h(`<div class="rank num" style="left:${X.m + 340}px;top:${Y(j) + 14}px">${j + 1}</div>`); sc.appendChild(e); return e; });
+  const cap = h(`<div class="cap" style="right:120px;left:120px;top:604px;text-align:center">מסמך שעולה גבוה <b>בשתי הדרכים</b> מגיע לראש הרשימה.<span style="display:block;font-size:18px;color:var(--muted);font-weight:400;margin-top:2px">המחשה</span></div>`); sc.appendChild(cap);
+  return (lt, t) => {
+    bg(t); hd(lt);
+    rise(hR, eOut(P(lt, .9, 1.4)), 14); rise(hL, eOut(P(lt, 1.3, 1.8)), 14);
+    const pm = eInOut(P(lt, 5.0, 7.0));
+    rise(hM, eOut(P(lt, 5.4, 6.0)), 14);
+    cards.forEach(c => {
+      const a = (c.col === 'r' ? 1.0 : 1.4) + c.i * .18;
+      const pin = eOut(P(lt, a, a + .5));
+      const glow = both.has(c.label) ? eOut(P(lt, 3.2, 3.8)) : 0;
+      c.e.style.borderColor = glow ? `rgba(242,166,90,${.3 + .7 * glow})` : 'rgba(174,180,214,.25)';
+      c.e.style.boxShadow = glow ? `0 0 ${24 * glow}px rgba(242,166,90,${.45 * glow})` : 'none';
+      let x = c.x0, y = c.y0, o = pin;
+      if (c.j >= 0) { x = lerp(c.x0, X.m, pm); y = lerp(c.y0, Y(c.j), pm); if (both.has(c.label) && c.col === 'l') o *= 1 - P(lt, 6.6, 7.0); }
+      else o *= 1 - eOut(P(lt, 4.6, 5.4));
+      c.e.style.left = x + 'px'; c.e.style.top = (y + (1 - pin) * 20) + 'px'; c.e.style.opacity = o;
+    });
+    ranks.forEach((e, j) => { e.style.opacity = eOut(P(lt, 7.0 + j * .12, 7.4 + j * .12)); });
+    rise(cap, eOut(P(lt, 7.8, 8.4)), 16);
+  };
+});
+
+/* 7. The answer quotes the decisions */
+def('s7', 12, 'right', sc => {
+  const bg = addBg(sc, [{ c: '#7fe0b5', x: 1100, y: 600, r: 320, o: .14, sp: .2 }, { c: '#2b3cff', x: 300, y: 300, r: 420, o: .3, sp: .25, ph: 1 }]);
+  const hd = header(sc, 'התשובה: ציטוטים מתוך ההחלטות', 'לא טקסט שהמחשב חיבר');
+  const ans = h(`<div class="paper ans"><h4>כך נראית תשובה (דוגמה) <em>ציטוט מדויק</em></h4>
+      <div class="qt"><i class="hl"></i><span>״אב בית הדין הרים את קולו, דפק על השולחן, השתיק אותו״<b class="ref">1</b></span></div>
+      <div class="qt"><i class="hl"></i><span>״השופטת הפגינה חוסר מזג שיפוטי, קוצר רוח ותוקפנות, הרימה את קולה״<b class="ref">2</b></span></div>
+      <div class="srcs"><span class="src"><b class="ref">1</b> החלטה 701-26 ↗</span><span class="src"><b class="ref">2</b> החלטה 646-26 ↗</span></div></div>`);
+  sc.appendChild(ans);
+  const caps = [[1.6, 'כל משפט מועתק <b>מילה במילה</b> מתוך החלטה של הנציבות.'], [4.6, 'המספר שליד המשפט מוביל למסמך המקורי.'], [7.6, 'המחשב לא מנסח תשובה משלו, ולכן אין לו מה <b>להמציא</b>.']]
+    .map(([a, html], i) => { const e = h(`<div class="cap" style="right:80px;width:400px;top:${200 + i * 136}px">${html}</div>`); sc.appendChild(e); return { a, e }; });
+  const qts = [...ans.querySelectorAll('.qt')], hls = [...ans.querySelectorAll('.hl')], srcs = ans.querySelector('.srcs');
+  return (lt, t) => {
+    bg(t); hd(lt);
+    rise(ans, eOut(P(lt, 1.0, 1.7)), 30);
+    qts.forEach((q, i) => { rise(q, eOut(P(lt, 1.6 + i * .9, 2.2 + i * .9)), 14); hls[i].style.transform = `scaleX(${eInOut(P(lt, 2.2 + i * .9, 3.2 + i * .9))})`; });
+    rise(srcs, eOut(P(lt, 4.8, 5.4)), 12);
+    caps.forEach(c => rise(c.e, eOut(P(lt, c.a, c.a + .7)), 18));
+  };
+});
+
+/* 8. How it was built */
+const ICONS = [
+  `<svg viewBox="0 0 48 48" fill="none" stroke="#f6f3ec" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h16l8 8v30H13z"/><path d="M29 5v8h8"/><path d="M18 22h14M18 29h14M18 36h9"/></svg>`,
+  `<svg viewBox="0 0 48 48" fill="none" stroke="#f6f3ec" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="15" height="15" rx="3"/><rect x="26" y="7" width="15" height="15" rx="3"/><rect x="7" y="26" width="15" height="15" rx="3"/><rect x="26" y="26" width="15" height="15" rx="3"/></svg>`,
+  IC_MAP('#f6f3ec'),
+  `<svg viewBox="0 0 48 48" fill="none" stroke="#f6f3ec" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16l18-9 18 9-18 9z"/><path d="M6 16v16l18 9 18-9V16"/><path d="M24 25v16"/></svg>`,
+];
+def('s8', 14, 'bottom', sc => {
+  const bg = addBg(sc, [{ c: '#7b5cff', x: 640, y: 300, r: 480, o: .25, sp: .2 }]);
+  const hd = header(sc, 'איך זה נבנה', 'העבודה הכבדה נעשתה מראש, פעם אחת');
+  const steps = [
+    ['אספנו', `${fmt(S.total_unique)} מסמכים ופרקי דוחות מאתר הממשלה`],
+    ['חילקנו', `את הטקסט ל־${fmt(Q.passages)} קטעים קצרים`],
+    ['מיפינו', 'כל קטע קיבל מקום על מפת המשמעויות'],
+    ['ארזנו', `את המפה ומודל קטן (${Q.model_mb}MB) יחד עם האתר`],
+  ];
+  const XS = [1070, 790, 510, 230];
+  const svg = sv('svg', { class: 'flow', viewBox: '0 0 1280 720' }); sc.appendChild(svg);
+  const track = sv('line', { x1: XS[0], x2: XS[3], y1: 273, y2: 273, stroke: 'rgba(174,180,214,.18)', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+  const prog = sv('line', { x1: XS[0], x2: XS[0], y1: 273, y2: 273, stroke: '#f2a65a', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+  const nodes = steps.map(([l, d], i) => { const e = h(`<div class="pnode" style="right:${1280 - XS[i]}px"><div class="circ"><span class="badge">${i + 1}</span>${ICONS[i]}</div><div class="plabel">${l}</div><div class="pdesc">${d.replace(/(\d[\d,]*)/g, '<span class="num">$1</span>')}</div></div>`); sc.appendChild(e); return e; });
+  const banner = h(`<div class="banner">בזמן החיפוש הכול קורה בדפדפן שלכם, בלי שרת</div>`); sc.appendChild(banner);
+  const A = i => 1.0 + i * 1.7;
+  return (lt, t) => {
+    bg(t); hd(lt);
+    prog.setAttribute('x2', lerp(XS[0], XS[3], eInOut(P(lt, A(0), A(3))).toFixed(1)));
+    nodes.forEach((n, i) => {
+      const p = P(lt, A(i), A(i) + .6);
+      const c = n.querySelector('.circ'); c.style.transform = `scale(${p <= 0 ? 0 : eBack(p)})`;
+      c.style.borderColor = p >= 1 ? 'rgba(242,166,90,.8)' : 'rgba(174,180,214,.35)';
+      rise(n.querySelector('.plabel'), eOut(P(lt, A(i) + .25, A(i) + .8)), 14);
+      rise(n.querySelector('.pdesc'), eOut(P(lt, A(i) + .45, A(i) + 1.0)), 14);
+    });
+    const pb = eOut(P(lt, 7.6, 8.3)); banner.style.opacity = pb; banner.style.transform = `translateY(${(1 - pb) * 20}px) scale(${.96 + .04 * pb})`;
+  };
+});
+
+/* 9. No server, no chatbot */
+def('s9', 11, 'right', sc => {
+  const bg = addBg(sc, [{ c: '#3ad1ff', x: 1050, y: 560, r: 360, o: .18, sp: .2 }, { c: '#7b5cff', x: 240, y: 220, r: 380, o: .28, sp: .25, ph: 3 }]);
+  const hd = header(sc, 'בלי שרת ובלי צ\'אטבוט');
+  const cards = [
+    [`<svg viewBox="0 0 48 48" fill="none" stroke="#7fe0b5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="20" rx="4"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><path d="M24 29v5"/></svg>`, 'rgba(127,224,181,.16)', 'השאלה נשארת אצלכם', 'החיפוש רץ במחשב או בטלפון שלכם. השאלה לא נשלחת לשום שרת.'],
+    ['<span style="color:#f2a65a">₪0</span>', 'rgba(242,166,90,.16)', 'בלי עלות לחיפוש', 'אין שרת שצריך לשלם עליו, ואין חיוב לפי מספר החיפושים.'],
+    [`<svg viewBox="0 0 48 48" fill="none" stroke="#3ad1ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 28l8-8"/><path d="M22 14l4-4a8 8 0 0 1 11 11l-4 4"/><path d="M26 34l-4 4a8 8 0 0 1-11-11l4-4"/></svg>`, 'rgba(58,209,255,.16)', 'כל תוצאה עם מקור', 'אפשר לפתוח את המסמך המלא ולבדוק בעצמכם.'],
+  ].map(([ic, bgc, t, d], i) => { const e = h(`<div class="bc" style="right:${80 + i * 380}px"><div class="ic" style="background:${bgc}">${ic}</div><h3>${t}</h3><p>${d}</p></div>`); sc.appendChild(e); return e; });
+  const note = h(`<div class="cap small" style="right:80px;left:80px;top:580px;text-align:center">בחיפוש החכם הראשון הדפדפן מוריד את המודל (<span class="num">${Q.model_mb}MB</span>) ושומר אותו לפעמים הבאות.</div>`); sc.appendChild(note);
+  return (lt, t) => {
+    bg(t); hd(lt);
+    cards.forEach((c, i) => rise(c, eOut(P(lt, 1.1 + i * 1.1, 1.8 + i * 1.1)), 30));
+    rise(note, eOut(P(lt, 5.4, 6.0)), 14);
+  };
+});
+
+/* 10. Try it */
+const URL_TEXT = 'arielnevo.github.io/judges-ombudsman-decisions';
+def('s10', 9, 'circle', sc => {
+  const bg = addBg(sc, [{ c: '#7b5cff', x: 200, y: 160, r: 360, o: .35, sp: .25 }, { c: '#3ad1ff', x: 1100, y: 600, r: 360, o: .25, sp: .22, ph: 2 }]);
+  const cons = addConstellation(sc, 77, 16, '#3ad1ff', .3);
+  const h2 = h(`<h2><span class="line"><span>נסו בעצמכם</span></span></h2>`); sc.appendChild(h2);
+  const tips = h(`<div class="tips"><div class="tip">שאלו במילים שלכם</div><div class="tip"><code>"צירוף במירכאות"</code> לביטוי מדויק</div><div class="tip"><code>=מילה</code> לצורה אחת בלבד</div></div>`); sc.appendChild(tips);
+  const pill = h(`<div class="pill" style="left:50%;width:900px;margin-left:-450px;top:330px">${SEARCH_ICON('#3ad1ff')}<div class="url"><span class="u"></span><span class="caret"></span></div></div>`); sc.appendChild(pill);
+  const card = h(`<div class="card"><div class="t">פותח ביחידת ה־CDO,<br>משרד המשפטים</div><img src="${MEDIA}cdo-logo.png" alt=""></div>`); sc.appendChild(card);
+  const line = h2.querySelector('.line>span'), tipEls = [...tips.children], u = pill.querySelector('.u'), caret = pill.querySelector('.caret');
+  return (lt, t) => {
+    bg(t); cons(t);
+    lineUp(line, eOut5(P(lt, .45, 1.3)));
+    tipEls.forEach((e, i) => rise(e, eOut(P(lt, 1.1 + i * .35, 1.7 + i * .35)), 16));
+    const pp = eOut(P(lt, 2.4, 3.0)); pill.style.opacity = pp; pill.style.transform = `translateY(${(1 - pp) * 20}px)`;
+    const pt = P(lt, 2.8, 4.4);
+    u.textContent = URL_TEXT.slice(0, Math.round(URL_TEXT.length * pt));
+    caret.style.opacity = pt < 1 ? 1 : (Math.floor((lt - 4.4) / .5) % 2 === 0 ? 1 : 0);
+    const pc = eOut(P(lt, 3.8, 4.6)); card.style.opacity = pc; card.style.transform = `translateY(${(1 - pc) * 30}px)`;
+  };
+});
+
+/* ---------------- timeline + transitions ---------------- */
+let acc = 0;
+for (const s of SCENES) { s.start = acc; s.end = acc + s.dur; acc = s.end; s.el = mkScene(s.id); s.update = s.build(s.el); }
+const DURATION = acc;
+const W = 1280, HH = 720;
+const edge = h(`<div class="wedge"></div>`); stage.appendChild(edge);
+const WIPES = {
+  right: p => `inset(0 0 0 ${((1 - p) * 100).toFixed(2)}%)`,
+  bottom: p => `inset(${((1 - p) * 100).toFixed(2)}% 0 0 0)`,
+  circle: p => `circle(${(p * 78).toFixed(2)}% at 50% 50%)`,
+};
+window.renderFrame = function (t) {
+  let edgeShown = false;
+  SCENES.forEach((s, i) => {
+    const last = i === SCENES.length - 1;
+    const vis = t >= s.start && (last || t < s.end + TR);
+    s.el.style.visibility = vis ? 'visible' : 'hidden';
+    if (!vis) return;
+    const lt = t - s.start;
+    s.el.style.zIndex = i + 1;
+    const pin = i === 0 ? 1 : eInOut(P(lt, 0, TR));
+    s.el.style.clipPath = pin >= 1 || !s.wipe ? 'none' : WIPES[s.wipe](pin);
+    const pout = last ? 0 : eInOut(P(t, s.end, s.end + TR));
+    s.el.style.transform = `scale(${(1 - .05 * pout + .04 * (1 - pin)).toFixed(4)})`;
+    s.el.style.filter = pout > 0 ? `brightness(${(1 - .55 * pout).toFixed(3)})` : 'none';
+    if (pin < 1 && (s.wipe === 'right' || s.wipe === 'bottom')) {
+      edgeShown = true;
+      edge.style.opacity = bell(pin);
+      if (s.wipe === 'bottom') Object.assign(edge.style, { left: '0px', width: W + 'px', height: '4px', top: ((1 - pin) * HH - 2) + 'px', background: 'linear-gradient(to left,#f2a65a,#ff7a59,#7b5cff)', boxShadow: '0 0 30px 6px rgba(255,122,89,.6)' });
+      else Object.assign(edge.style, { top: '-40px', height: (HH + 80) + 'px', width: '4px', left: ((1 - pin) * W - 2) + 'px', background: 'linear-gradient(to bottom,#3ad1ff,#7b5cff,#f2a65a)', boxShadow: '0 0 30px 6px rgba(58,209,255,.55)' });
+    }
+    s.update(lt, t);
+  });
+  if (!edgeShown) edge.style.opacity = 0;
+};
+
+/* ---------------- text for the WebVTT track and the on-page transcript ---------------- */
+window.DURATION = DURATION;
+window.describe = function () {
+  const texts = {
+    s1: `איך עובד החיפוש באתר? הסבר קצר, בלי מילים טכניות. בתיבת החיפוש מוקלדת השאלה: ${QUERY}.`,
+    s2: 'הבעיה: אותו רעיון, מילים אחרות. בהחלטה 701-26 כתוב: "אב בית הדין הרים את קולו, דפק על השולחן, השתיק אותו". חיפוש רגיל מחפש את האותיות "צעק", לא מוצא אותן ומפספס את ההחלטה. קו ירוק מחבר בין "שצעק" ל"הרים את קולו": אותה משמעות. אדם מבין מיד שזה אותו עניין; חיפוש שמשווה אותיות מפספס.',
+    s3: 'לכן האתר מחפש בשתי דרכים בבת אחת. לפי מילים: כמו המפתח בסוף ספר, איפה מופיעה כל מילה בכל צורותיה. לפי משמעות: כמו ספרן ותיק, מה דומה במהות למה שביקשתם, גם במילים אחרות. שתי הדרכים מתחברות לרשימת תוצאות אחת.',
+    s4: `דרך 1, לפי מילים. האתר מוריד תחיליות וסיומות, ולכן חיפוש של "שופט" מוצא גם "והשופטים", "שופטת" ו"שופטיו". מילה נדירה שווה יותר: "שופט" מופיעה ב־${fmt(Q.df_judge)} מתוך ${fmt(Q.n_decisions)} החלטות ומקבלת משקל נמוך; "הקלטה" מופיעה רק ב־${fmt(Q.df_record)} החלטות ומקבלת משקל גבוה. ומילה בכותרת שווה פי 3 ממילה בגוף הטקסט, ובתקציר פי 1.6.`,
+    s5: `דרך 2, לפי משמעות: מפה שבה רעיונות דומים יושבים קרוב (המחשה). כל קטע מכל החלטה קיבל נקודה על המפה, ${fmt(Q.passages)} קטעים. קטעים שעוסקים באותו עניין, כמו עיכוב במתן החלטה, צעקות והתבטאויות, ניגוד עניינים או הקלטת דיונים, מתקבצים יחד גם כשהמילים שונות. גם השאלה מקבלת נקודה, והאתר מביא את הקטעים הקרובים אליה, למשל קטע על שופט ש"הרים את קולו, דפק על השולחן". את המקומות קבע מודל שפה קטן שלמד מכמויות גדולות של טקסט אילו ביטויים מופיעים בהקשרים דומים.`,
+    s6: 'שתי הרשימות מתאחדות: רשימה לפי מילים ורשימה לפי משמעות. מסמכים שמופיעים בשתיהן, כמו "צעקות באולם" ו"התבטאות פוגענית", עולים לראש רשימת התוצאות המשותפת.',
+    s7: 'התשובה: ציטוטים מתוך ההחלטות, לא טקסט שהמחשב חיבר. תיבת התשובה מציגה משפטים מועתקים מילה במילה. בדוגמה בסרטון: משפטים מהחלטות 701-26 ו־646-26, וליד כל משפט מספר שמוביל למסמך המקורי. המחשב לא מנסח תשובה משלו, ולכן אין לו מה להמציא.',
+    s8: `איך זה נבנה: העבודה הכבדה נעשתה מראש, פעם אחת. 1. אספנו ${fmt(S.total_unique)} מסמכים ופרקי דוחות מאתר הממשלה. 2. חילקנו את הטקסט ל־${fmt(Q.passages)} קטעים קצרים. 3. מיפינו: כל קטע קיבל מקום על מפת המשמעויות. 4. ארזנו את המפה ומודל קטן (${Q.model_mb}MB) יחד עם האתר. בזמן החיפוש הכול קורה בדפדפן שלכם, בלי שרת.`,
+    s9: `בלי שרת ובלי צ'אטבוט. השאלה נשארת אצלכם: החיפוש רץ במחשב או בטלפון שלכם ולא נשלח לשום שרת. בלי עלות לחיפוש. כל תוצאה עם מקור שאפשר לפתוח ולבדוק. בחיפוש החכם הראשון הדפדפן מוריד את המודל (${Q.model_mb}MB) ושומר אותו לפעמים הבאות.`,
+    s10: `נסו בעצמכם. טיפים: שאלו במילים שלכם; "צירוף במירכאות" לביטוי מדויק; =מילה לצורה אחת בלבד. כתובת האתר: ${URL_TEXT}. פותח ביחידת ה־CDO, משרד המשפטים.`,
+  };
+  return SCENES.map(s => ({ start: s.start, end: s.end, text: texts[s.id] }));
+};
+
+/* ---------------- readiness ---------------- */
+window.sceneReady = (async () => {
+  await document.fonts.ready;
+  const probes = [
+    ['900 40px "Frank Ruhl Libre"', 'חיפוש'], ['400 20px Heebo', 'תלונה'], ['500 20px Heebo', 'תלונה'], ['700 20px Heebo', 'תלונה'],
+    ['500 20px "IBM Plex Mono"', '0123456789'], ['600 20px "IBM Plex Mono"', '0123456789 abc'],
+  ];
+  await Promise.all(probes.map(([f, s]) => document.fonts.load(f, s)));
+  const missing = probes.filter(([f, s]) => !document.fonts.check(f, s)).map(([f]) => f);
+  await Promise.all([...document.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  window.renderFrame(0);
+  return { missing, duration: DURATION };
+})();
+</script>
+</body>
+</html>

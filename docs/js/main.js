@@ -1,9 +1,9 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=6";
-import {Semantic, sentences} from "./semantic.js?v=6";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=6";
-import {renderOfficial} from "./official.js?v=6";
-const REL = "v=6";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=7";
+import {Semantic, sentences} from "./semantic.js?v=7";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=7";
+import {renderOfficial} from "./official.js?v=7";
+const REL = "v=7";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -518,12 +518,33 @@ function applyDyk(it) {
   $("#y-from").value = state.y1 || ""; $("#y-to").value = state.y2 || "";
   search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"});
 }
+const transcript = async (vttUrl, box) => {
+  try {
+    const vtt = await fetch(vttUrl + "?" + REL).then(r => r.ok ? r.text() : "");
+    box.innerHTML = vtt.split(/\n\n+/).filter(b => /-->/.test(b)).map(b => `<p>${esc(b.split("\n").filter(l => !/-->|^\d+$/.test(l)).join(" "))}</p>`).join("");
+  } catch { /* no transcript */ }
+};
+/* the search tutorial: plays on request only (it has controls and is meant to be watched from the start) */
+function howVideo() {
+  const v = $("#how-video"), btn = $("#how-play");
+  if (!v) return;
+  transcript("media/search-guide.he.vtt", $("#how-transcript"));
+  const sync = () => { btn.textContent = v.paused ? "▶ ניגון" : "❚❚ השהיה"; };
+  v.addEventListener("play", sync); v.addEventListener("pause", sync); v.addEventListener("ended", sync);
+  btn.onclick = () => (v.paused ? v.play() : v.pause());
+  const open = () => {
+    if ($("#guide").open) $("#guide").close();
+    if (state.view !== "search") setView("search");
+    $("#howsearch").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "center"});
+    v.play().catch(() => {});
+  };
+  $("#howvid-btn").onclick = open;
+  $$("[data-howvid]").forEach(b => b.onclick = open);
+}
 async function video() {
   const v = $("#story-video"), btn = $("#story-play");
-  try {
-    const vtt = await fetch("media/commission-story.he.vtt?" + REL).then(r => r.ok ? r.text() : "");
-    $("#story-transcript").innerHTML = vtt.split(/\n\n+/).filter(b => /-->/.test(b)).map(b => `<p>${esc(b.split("\n").filter(l => !/-->|^\d+$/.test(l)).join(" "))}</p>`).join("");
-  } catch { /* no transcript */ }
+  howVideo();
+  await transcript("media/commission-story.he.vtt", $("#story-transcript"));
   btn.onclick = () => { if (v.paused) { v.play(); btn.textContent = "❚❚ השהיה"; } else { v.pause(); btn.textContent = "▶ ניגון"; } };
   if (!reduce && "IntersectionObserver" in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) { v.play().then(() => btn.textContent = "❚❚ השהיה").catch(() => {}); } else v.pause(); }, {threshold: .5}).observe(v);
 }

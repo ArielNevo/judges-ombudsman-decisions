@@ -1,7 +1,8 @@
-// Renders docs/media/commission-story.{mp4,jpg,he.vtt} from scene.html.
-// Numbers are read from docs/data/stats.json at render time.
+// Renders docs/media/commission-story.{mp4,jpg,he.vtt} from scene.html, or with --scene=search
+// docs/media/search-guide.{mp4,jpg,he.vtt} from search-scene.html (the search explainer).
+// Numbers are read from docs/data/*.json at render time.
 //
-//   cd video && npm install && node render.mjs
+//   cd video && npm install && node render.mjs [--scene=search]
 //
 // Options:
 //   --stills=3,15.5,40   only write PNG stills at those seconds to video/frames/ (QA)
@@ -19,15 +20,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const statsPath = path.join(root, 'docs', 'data', 'stats.json');
 const outDir = path.join(root, 'docs', 'media');
-const OUT_MP4 = path.join(outDir, 'commission-story.mp4');
-const OUT_JPG = path.join(outDir, 'commission-story.jpg');
-const OUT_VTT = path.join(outDir, 'commission-story.he.vtt');
+const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
+const SEARCH = args.scene === 'search';
+const SCENE_FILE = SEARCH ? 'search-scene.html' : 'scene.html';
+const BASE = SEARCH ? 'search-guide' : 'commission-story';
+const OUT_MP4 = path.join(outDir, `${BASE}.mp4`);
+const OUT_JPG = path.join(outDir, `${BASE}.jpg`);
+const OUT_VTT = path.join(outDir, `${BASE}.he.vtt`);
 
 const FPS = 30, W = 1280, H = 720;
 const COLOR = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
 const MAX_MP4 = 8 * 1024 * 1024, MAX_JPG = 150 * 1024;
 
-const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const localFfmpeg = path.join(os.homedir(), '.local', 'bin', 'ffmpeg');
 const FFMPEG = process.env.FFMPEG || (fs.existsSync(localFfmpeg) ? localFfmpeg : 'ffmpeg');
@@ -49,6 +53,20 @@ if (fs.existsSync(offPath)) {
   stats.official_years = off.years.filter(r => r.year >= 2004 && r.year <= 2023 && r.complaints_received).map(r => [r.year, r.complaints_received]);
   stats.published_share = off.summary.published_share_pct;
 }
+// numbers for the search explainer: passages in the browser index, model size, how common two example words are
+if (SEARCH) {
+  const passages = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'data', 'passages.json'), 'utf8'));
+  const texts = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'data', 'texts.json'), 'utf8'));
+  const vals = Object.values(texts).map(v => (typeof v === 'string' ? v : JSON.stringify(v)));
+  const modelDir = path.join(root, 'docs', 'models', 'e5-small-he');
+  const du = d => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? du(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
+  stats.search = {
+    passages: passages.length, n_decisions: vals.length,
+    df_judge: vals.filter(v => v.includes('שופט')).length, df_record: vals.filter(v => v.includes('הקלט')).length,
+    model_mb: Math.round(du(modelDir) / 1048576),
+  };
+  console.log('search:', JSON.stringify(stats.search));
+}
 console.log(`stats: total_unique=${stats.total_unique}, ${stats.by_year?.length} years, ${stats.by_outcome?.length} outcomes, ${stats.history?.length} history items`);
 
 const browser = await puppeteer.launch({
@@ -62,7 +80,7 @@ try {
   page.on('pageerror', e => console.error('page error:', e.message));
   page.on('console', m => { if (m.type() === 'error') console.error('page console:', m.text()); });
   await page.evaluateOnNewDocument(s => { window.STATS = s; }, stats);
-  await page.goto(pathToFileURL(path.join(here, 'scene.html')).href, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.goto(pathToFileURL(path.join(here, SCENE_FILE)).href, { waitUntil: 'networkidle0', timeout: 60000 });
   const info = await page.evaluate(() => window.sceneReady);
   if (info.missing.length) throw new Error('fonts not loaded (network?): ' + info.missing.join(', '));
   const duration = info.duration;
@@ -108,7 +126,7 @@ try {
       console.log(`mp4 ${(size / 1048576).toFixed(2)} MB > 8 MB, re-encoding at ${kbps}k`);
       const src = tmp.replace(/\.tmp\.mp4$/, '.src.mp4');
       fs.renameSync(tmp, src);
-      const passlog = path.join(os.tmpdir(), 'commission-story-pass');
+      const passlog = path.join(os.tmpdir(), `${BASE}-pass`);
       const common = ['-y', '-loglevel', 'error', '-i', src, '-an', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-b:v', `${kbps}k`, ...COLOR, '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.0', '-passlogfile', passlog];
       await run(FFMPEG, [...common, '-pass', '1', '-f', 'mp4', os.platform() === 'win32' ? 'NUL' : '/dev/null']);
       await run(FFMPEG, [...common, '-pass', '2', '-movflags', '+faststart', tmp]);

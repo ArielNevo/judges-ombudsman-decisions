@@ -60,18 +60,23 @@ def main():
         for y in rep["years"]:
             ev = []
             for e in y.get("evidence", []):
-                txt = page_text(f, e["page"])
-                near = "".join(page_text(f, e["page"] + k) for k in (-1, 0, 1))
-                ok = skeleton(e["quote"]) in skeleton(txt) or skeleton(e["quote"]) in skeleton(near)
-                checked += 1
-                if not ok:
-                    bad.append((f, y["year"], e["field"], e["page"], e["quote"][:60]))
+                if e.get("kind") == "image":
+                    # read by eye from a chart that is an image in the PDF (no text layer to check against);
+                    # shown on the site as "נקרא מתרשים" so the reader knows it was not machine-verified
+                    ok = "image"
+                else:
+                    txt = page_text(f, e["page"])
+                    near = "".join(page_text(f, e["page"] + k) for k in (-1, 0, 1))
+                    ok = skeleton(e["quote"]) in skeleton(txt) or skeleton(e["quote"]) in skeleton(near)
+                    checked += 1
+                    if not ok:
+                        bad.append((f, y["year"], e["field"], e["page"], e["quote"][:60]))
                 ev.append({"field": e["field"], "page": e["page"], "quote": re.sub(r"\s+", " ", e["quote"]).strip(),
                            "url": f"{BASE_URL}{f}#page={e['page']}", "local": f"files/reports/{f}#page={e['page']}", "ok": ok})
             # every printed scalar should appear somewhere on a page its evidence cites
             for k in FIELDS:
                 v = y.get(k)
-                if v is None:
+                if v is None or any(e["field"] == k and e.get("kind") == "image" for e in y["evidence"]):
                     continue
                 pages = {e["page"] for e in y["evidence"] if e["field"] == k} or {e["page"] for e in y["evidence"]}
                 num = f"{v:g}" if isinstance(v, float) else str(v)
@@ -107,6 +112,8 @@ def main():
         "decided_2004_2023": tot_dec, "published_2004_2023": tot_pub,
         "published_share_pct": round(100 * tot_pub / tot_dec, 1) if tot_dec else None,
         "checked_quotes": checked, "failed_checks": len(bad),
+        "image_reads": sum(1 for r in years for e in r["evidence"] if e["ok"] == "image"),
+        "avg_days_latest": next(({"year": r["year"], "days": r["avg_days_to_resolve"]} for r in reversed(years) if r["avg_days_to_resolve"]), None),
     }
     out = {"summary": summary, "years": years, "topic_groups": [g for g, _ in TOPIC_GROUPS],
            "source": "https://www.gov.il/he/pages/account"}

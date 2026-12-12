@@ -19,33 +19,52 @@ export const tokenize = s => (normalize(s).match(TOKEN_RE) || []).map(t => t.rep
 export class Engine {
   constructor(docs) { this.D = docs; this.TEXT = {}; this.build(false); }
 
-  build(withBody) {
+  build(withBody) { const g = this.buildSteps(withBody); while (!g.next().done); }
+
+  /** the index build as small steps, so that it can be spread over many frames; the old index serves queries until the last step */
+  *buildSteps(withBody) {
+    let work = 0;
     const post = new Map(), len = [];
     const add = (tok, d, f) => {
       let m = post.get(tok); if (!m) post.set(tok, m = new Map());
       let a = m.get(d); if (!a) m.set(d, a = [0, 0, 0]);
       a[f]++;
     };
-    this.D.forEach((doc, d) => {
+    for (let d = 0; d < this.D.length; d++) {
+      const doc = this.D[d];
       const fields = [doc.title, [doc.summary, doc.case, doc.kw.join(" "), doc.issues.join(" "), doc.laws.join(" ")].join(" "), withBody ? (this.TEXT[doc.id] || "") : ""];
       const l = [0, 0, 0];
       fields.forEach((txt, fi) => { const ts = tokenize(txt); l[fi] = ts.length; ts.forEach(t => add(t, d, fi)); });
       len.push(l);
-    });
+      if ((work += l[0] + l[1] + l[2]) > 1500) { work = 0; yield; }
+    }
     const avg = [0, 1, 2].map(i => len.reduce((s, l) => s + l[i], 0) / Math.max(1, len.length) || 1);
     const bases = new Map();
     const addBase = (b, t) => { let s = bases.get(b); if (!s) bases.set(b, s = new Set()); s.add(t); };
     for (const t of post.keys()) {
       addBase(t, t);
       if (/^[א-ת]/.test(t)) for (const p of PREFIXES) if (t.length - p.length >= 2 && t.startsWith(p)) addBase(t.slice(p.length), t);
+      if (++work > 1500) { work = 0; yield; }
     }
     // final-letter-folded bases, for suffix matching (טרדן → טרדנית, טרדנים)
     const fbases = new Map();
-    for (const [b, ts] of bases) { const k = fold(b); let s = fbases.get(k); if (!s) fbases.set(k, s = new Set()); ts.forEach(t => s.add(t)); }
+    for (const [b, ts] of bases) { const k = fold(b); let s = fbases.get(k); if (!s) fbases.set(k, s = new Set()); ts.forEach(t => s.add(t)); if (++work > 3000) { work = 0; yield; } }
     Object.assign(this, {post, len, avg, bases, fbases, withBody, norm: null});
   }
 
   setTexts(texts) { this.TEXT = texts; this.build(true); }
+
+  /** same index as setTexts, built in slices of a few milliseconds so the page never freezes */
+  async setTextsAsync(texts, slice = 10) {
+    this.TEXT = texts; this.norm = null;
+    const g = this.buildSteps(true);
+    const pause = globalThis.scheduler?.yield ? () => scheduler.yield() : () => new Promise(r => setTimeout(r));
+    for (;;) {
+      const end = performance.now() + slice;
+      while (performance.now() < end) if (g.next().done) return;
+      await pause();
+    }
+  }
 
   /** normalised full text per document, for the substring safety net */
   normTexts() {

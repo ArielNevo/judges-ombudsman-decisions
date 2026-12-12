@@ -58,14 +58,14 @@ img{max-width:100%}
 
 /* ---------- hero (AI search) ---------- */
 .hero{position:relative;background:var(--navy);color:#f3f1ea;overflow:hidden;isolation:isolate}
-.hero::before{content:"";position:absolute;inset:-40%;z-index:-3;
+.hero::before{content:"";position:absolute;inset:-472px -40% auto;height:180%;z-index:-3;
   background:radial-gradient(closest-side,rgba(255,122,89,.55),transparent 70%) 12% 30%/55% 60% no-repeat,
     radial-gradient(closest-side,rgba(123,92,255,.55),transparent 70%) 85% 20%/50% 55% no-repeat,
     radial-gradient(closest-side,rgba(242,166,90,.45),transparent 70%) 60% 95%/60% 55% no-repeat,
     radial-gradient(closest-side,rgba(58,209,255,.35),transparent 70%) 30% 80%/45% 50% no-repeat;
   filter:blur(20px);animation:aurora 22s ease-in-out infinite alternate}
 @keyframes aurora{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(-4%,3%) rotate(8deg)}100%{transform:translate(3%,-3%) rotate(-6deg)}}
-.hero-art{position:absolute;inset:0;z-index:-2;background:url(media/building-front.webp) center 40%/cover;opacity:.22;mix-blend-mode:screen;
+.hero-art{position:absolute;inset:0;z-index:-2;background:url(media/building-front-bg.webp) center 40%/cover;opacity:.22;mix-blend-mode:screen;
   mask-image:linear-gradient(to left,#000 10%,transparent 75%);animation:kenburns 40s ease-in-out infinite alternate}
 @keyframes kenburns{from{transform:scale(1.05) translateX(0)}to{transform:scale(1.18) translateX(-3%)}}
 #net{position:absolute;inset:0;z-index:-1;width:100%;height:100%;opacity:.55}
@@ -274,7 +274,7 @@ details.how summary{cursor:pointer;color:var(--blue)}
 .prose h3{font-family:var(--display);font-size:1.5rem;margin:30px 0 8px}
 .prose p,.prose li{font-size:1.03rem;color:var(--ink-2)}
 .org{display:grid;grid-template-columns:200px 1fr;gap:26px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:var(--sh);margin-top:18px}
-.org img{width:100%;background:#fff;border-radius:16px;padding:8px}
+.org img{width:100%;height:auto;background:#fff;border-radius:16px;padding:8px}
 .org.person{grid-template-columns:150px 1fr}
 @media (max-width:700px){.org,.org.person{grid-template-columns:1fr}.org img{max-width:200px}}
 .org h3{margin:0 0 6px}
@@ -335,7 +335,7 @@ dialog::backdrop{background:rgba(11,18,48,.55);backdrop-filter:blur(3px)}
 .foot{background:var(--navy);color:#c9cde0;margin-top:50px}
 .foot-in{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:26px;padding:34px 22px}
 @media (max-width:800px){.foot-in{grid-template-columns:1fr}}
-.foot img{height:54px;background:#fff;border-radius:10px;padding:3px}
+.foot img{height:54px;width:auto;background:#fff;border-radius:10px;padding:3px}
 .foot a{color:#fff}
 .foot small{display:block;color:#8e93ab;margin-top:8px}
 
@@ -359,7 +359,7 @@ dialog::backdrop{background:rgba(11,18,48,.55);backdrop-filter:blur(3px)}
 
 /* ---------- commission tab ---------- */
 .cm-hero{position:relative;overflow:hidden;background:var(--navy);color:#f3f1ea;isolation:isolate}
-.cm-art{position:absolute;inset:0;z-index:-1;background:url(media/building-aerial.webp) center 60%/cover;opacity:.32;mask-image:linear-gradient(to left,#000 20%,transparent 85%);animation:kenburns 36s ease-in-out infinite alternate}
+.cm-art{position:absolute;inset:0;z-index:-1;background:url(media/building-aerial-bg.webp) center 60%/cover;opacity:.32;mask-image:linear-gradient(to left,#000 20%,transparent 85%);animation:kenburns 36s ease-in-out infinite alternate}
 .cm-hero::after{content:"";position:absolute;inset:-30%;z-index:-2;background:radial-gradient(closest-side,rgba(255,122,89,.45),transparent 70%) 15% 30%/50% 60% no-repeat,radial-gradient(closest-side,rgba(123,92,255,.4),transparent 70%) 85% 80%/50% 60% no-repeat;filter:blur(18px);animation:aurora 20s ease-in-out infinite alternate}
 .cm-hero-in{padding:56px 22px 46px}
 .cm-hero h2{font-family:var(--display);font-weight:900;font-size:clamp(2rem,4.6vw,3.2rem);margin:6px 0 10px;line-height:1.1}
@@ -553,3 +553,14 @@ dialog.guide{width:min(920px,96vw)}
 .o-tip{background:var(--ink);color:var(--paper);padding:8px 12px;border-radius:10px;font-size:.84rem;box-shadow:var(--sh-lg)}
 .o-chart svg{direction:ltr}
 .guide-body code,.g-table code{font-family:var(--body);font-weight:600;letter-spacing:0;font-size:.9em}
+/* faint background art: lighter files; the full-size originals are in the About gallery */
+@media (max-width:700px){.hero-art{background-image:url(media/building-front-bg-sm.webp)}.cm-art{background-image:url(media/building-aerial-bg-sm.webp)}}
+/* Hold the space of blocks that are filled from the data files, so nothing jumps when they arrive.
+   :empty only, so once filled each block has its natural height. */
+.suggest:empty{min-height:85px}.counters:empty{min-height:72px}.sources:empty{min-height:333px}.list:empty{min-height:100vh}
+@media (max-width:800px){.sources:empty{min-height:352px}}
+@media (max-width:760px){.sources:empty{min-height:451px}}
+@media (max-width:700px){.suggest:empty{min-height:132px}.dyk-body:empty{min-height:124px}}
+@media (max-width:500px){.suggest:empty{min-height:178px}}
+@media (max-width:460px){.suggest:empty{min-height:225px}.counters:empty{min-height:177px}.sources:empty{min-height:487px}}
+@media (max-width:700px){.hero::before{top:-660px}}

@@ -1,9 +1,9 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=9";
-import {Semantic, sentences} from "./semantic.js?v=9";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=9";
-import {renderOfficial} from "./official.js?v=9";
-const REL = "v=9";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=10";
+import {Semantic, sentences} from "./semantic.js?v=10";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=10";
+import {renderOfficial} from "./official.js?v=10";
+const REL = "v=10";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -102,6 +102,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   if (m && byId.has(m[1])) { openDoc(m[1]); return; }
   if (q && !fromHistory && history[0] !== q) { history.unshift(q); history.splice(6); renderHistory(); }
   const exact = state.mode === "exact" || exactSyntax(q);
+  if (q) ensureTexts();
   let notice = "", scores, hl, empty, semDocs = new Map(), passages = new Map(), exactHits = null;
   if (!q) {
     ({scores, hl, empty} = ENG.run("", opts()));
@@ -111,7 +112,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
       const r2 = ENG.run(q, {...opts(), fuzzy: true});
       const sugg = r2.hl.tokens.size ? ENG.suggest(tokenize(q).find(w => !ENG.post.has(w)) || "") : null;
       if (r2.scores.size) { ({scores, hl} = r2); notice = `לא נמצאו התאמות מדויקות ל"${esc(q)}", ולכן מוצגות תוצאות עם סבילות לשגיאות הקלדה.` + (sugg ? ` האם התכוונתם ל<button class="link" data-suggest="${esc(sugg)}">${esc(sugg)}</button>?` : ""); }
-    } else if (scores.size < 4) {
+    } else if (scores.size < 4 && texts.state === "ready") {
       // rare spelling: offer a much more common neighbour ("פרוטקול" -> "פרוטוקול")
       const df = w => [...(ENG.bases.get(w) || [])].reduce((n, t) => n + (ENG.post.get(t)?.size || 0), 0);
       // only for clear typos: the neighbour is far more common (פרוטקול 1 vs פרוטוקול 200), not merely a rare real word
@@ -145,6 +146,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
     } else if (SEM.state === "failed") notice = "המודל הסמנטי לא נטען בדפדפן הזה, ולכן החיפוש מבוסס מילים בלבד.";
     scores = new Map([...fused.entries()].filter(([d]) => keep.has(d)));
   }
+  if (q && TEXT_NOTE[texts.state]) notice = (notice ? notice + " " : "") + TEXT_NOTE[texts.state];
   const base = [...scores.keys()];
   let list = base.filter(d => passYears(D[d]) && passFacets(D[d]));
   const byDate = (a, b) => (D[b].date || "").localeCompare(D[a].date || "");
@@ -294,7 +296,8 @@ function openDoc(id, push = true, focusSimilar = false) {
     + (doc.gov ? `<a href="${esc(doc.gov)}" target="_blank" rel="noopener">המקור ב־gov.il</a>` : "")
     + `<button type="button" data-cite="${esc(doc.id)}">העתקת ציטוט</button><button type="button" data-copy="${esc(doc.id)}">העתקת קישור</button>`;
   $("#doc-summary").innerHTML = doc.summary ? `<b>${doc.sk === "פתיחה" ? "פסקת הפתיחה" : "תקציר"}</b>${highlight(doc.summary, re)}` : "";
-  const txt = TEXT[doc.id];
+  const txt = texts.state === "ready" ? TEXT[doc.id] || "" : TEXT[doc.id];
+  if (txt === undefined) ensureTexts();
   $("#doc-text").innerHTML = txt === undefined ? `<p class="muted">הטקסט המלא נטען…</p>` : txt
     ? `<div class="warn">הטקסט חולץ אוטומטית מהקובץ. במסמכים ישנים ספרות עלולות להשתבש בגלל הגופן בקובץ המקורי; הנוסח המחייב הוא המסמך המקורי.</div>${highlight(txt, re)}`
     : `<p class="muted">ההחלטה פורסמה באתר gov.il ללא קובץ מצורף.</p>`;
@@ -311,7 +314,7 @@ function openDoc(id, push = true, focusSimilar = false) {
   if (!dlg.open) dlg.showModal();
   $(".doc-main").scrollTop = 0;
   $("#find-in").value = "";
-  docCur = {doc, marks: [], i: 0};
+  docCur = {doc, marks: [], i: 0, waiting: txt === undefined};
   collectMarks(!focusSimilar);
   if (focusSimilar) setTimeout(() => $("#doc-similar").scrollIntoView({block: "nearest", behavior: "smooth"}), 120);
   if (push) writeHash(id);
@@ -685,15 +688,37 @@ async function boot() {
   await search({fromHistory: true});
   setView(view, false);
   if (doc) openDoc(doc, false);
-  const repTexts = fetch("data/texts-reports.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  TEXT = await fetch("data/texts.json?" + REL).then(r => r.json()).catch(() => ({}));
-  ENG.setTexts(TEXT);
-  await search({keepPage: true, fromHistory: true});
-  if ($("#doc").open && doc) openDoc(doc, false);
-  // the annual reports' full text (about 4MB compressed) arrives second, so the site is usable before it
-  Object.assign(TEXT, await repTexts);
-  ENG.setTexts(TEXT);
-  await search({keepPage: true, fromHistory: true});
-  if ($("#doc").open && doc) openDoc(doc, false);
+  // full texts are fetched on the first sign that someone is about to use them (see ensureTexts)
+  ["pointerdown", "keydown", "focusin"].forEach(ev => addEventListener(ev, () => ensureTexts(), {once: true, passive: true, capture: true}));
+  $("#qform").addEventListener("pointerenter", () => ensureTexts(), {once: true});
 }
+
+/* The full texts are about 5MB compressed. Reading the home page does not need them, so they load on the first touch,
+   key press or pointer over the search box, and at once for a shared link to a search or a document. Until they are in,
+   search covers titles, summaries and tags, says so, and refreshes itself. */
+const texts = {state: "idle", promise: null};
+function ensureTexts() { return texts.promise ||= loadTexts(); }
+async function loadTexts() {
+  const get = f => fetch(`data/${f}.json?` + REL).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); });
+  const refresh = async () => {
+    if (state.q) await search({keepPage: true, fromHistory: true});
+    if ($("#doc").open && docCur.doc && docCur.waiting && TEXT[docCur.doc.id] !== undefined) openDoc(docCur.doc.id, false);
+  };
+  texts.state = "loading";
+  const rep = get("texts-reports"); rep.catch(() => {});
+  try {
+    TEXT = await get("texts");
+    await ENG.setTextsAsync(TEXT);
+    texts.state = "reports"; await refresh();
+    Object.assign(TEXT, await rep);      // the annual reports arrive second, so decisions are searchable before them
+    await ENG.setTextsAsync(TEXT);
+    texts.state = "ready"; await refresh();
+  } catch (e) {
+    console.error(e); texts.state = "failed"; texts.promise = null;      // the next search tries again
+    if (state.q) $("#notice").innerHTML = `<div class="notice">${TEXT_NOTE.failed}</div>`;
+  }
+}
+const TEXT_NOTE = {loading: "הטקסט המלא של המסמכים נטען. בינתיים החיפוש הוא בכותרות, בתקצירים ובתגיות, והתוצאות יתעדכנו מעצמן.",
+  reports: "הטקסט המלא של הדוחות השנתיים עדיין נטען, והתוצאות יתעדכנו מעצמן.",
+  failed: "הטקסט המלא לא נטען, ולכן החיפוש הוא בכותרות, בתקצירים ובתגיות בלבד. חיפוש נוסף ינסה לטעון אותו שוב."};
 boot();

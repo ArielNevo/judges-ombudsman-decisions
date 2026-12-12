@@ -6,7 +6,7 @@
 /* Pages caches index.html for ~10 minutes and it cannot carry a version in its own URL.
    Ask the server (no cache) which release is live; if this page is older, reload it under a fresh URL. */
 (function () {
-  var REL = "9";
+  var REL = "10";
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
     if (!v || v.rel === REL) return;
     var u = new URL(location.href); if (u.searchParams.get("rel") === v.rel) return;
@@ -28,7 +28,7 @@
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@300..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -310,7 +310,7 @@
     </div>
 
     <div class="org reveal">
-      <img src="media/cdo-logo-sm.png" alt="לוגו יחידת ה־CDO, משרד המשפטים: DATA. AI. IMPACT.">
+      <img src="media/cdo-logo-sm.png" width="354" height="360" loading="lazy" alt="לוגו יחידת ה־CDO, משרד המשפטים: DATA. AI. IMPACT.">
       <div>
         <h3>יחידת ה־CDO · משרד המשפטים</h3>
         <p>יחידת ה־CDO, ראשי תיבות של <span lang="en" dir="ltr">Chief Data Officer</span>, אחראית במשרד המשפטים על תחום הנתונים והבינה המלאכותית. הנושאים המרכזיים שהיחידה מובילה הם ניהול מבוסס נתונים, מדידה, אנליטיקה מתקדמת ובינה מלאכותית. מטרתה המרכזית של יחידת ה־CDO היא לסייע בהגנה על הזכויות של אזרחי מדינת ישראל תוך שימוש בדאטה וב־AI, ובהתמקדות ביצירת אימפקט.</p>
@@ -360,9 +360,9 @@
 
     <h3>הבית החדש של משרד המשפטים</h3>
     <div class="gallery reveal">
-      <img src="media/building-front.webp" alt="איור בסגנון ציור של מגדל משרד המשפטים החדש ורחבת הכניסה">
-      <img src="media/building-courtyard.webp" alt="איור בסגנון ציור של חצר פנימית עם בריכת מים">
-      <img src="media/building-aerial.webp" alt="איור בסגנון ציור של החצר והגנים במבט מלמעלה">
+      <img src="media/building-front.webp" width="1500" height="981" loading="lazy" decoding="async" alt="איור בסגנון ציור של מגדל משרד המשפטים החדש ורחבת הכניסה">
+      <img src="media/building-courtyard.webp" width="1500" height="1128" loading="lazy" decoding="async" alt="איור בסגנון ציור של חצר פנימית עם בריכת מים">
+      <img src="media/building-aerial.webp" width="1392" height="1500" loading="lazy" decoding="async" alt="איור בסגנון ציור של החצר והגנים במבט מלמעלה">
     </div>
     <p class="small muted">איורים בסגנון ציור שנוצרו מתמונות והדמיות של קריית משרד המשפטים. ההדמיה החזיתית: אמיר מן–עמי שנער אדריכלים ומתכנני ערים.</p>
 
@@ -527,7 +527,7 @@
       <p>מאגר לא רשמי של ההחלטות, חוות הדעת והעמדות של נציבות תלונות הציבור על שופטים, על בסיס פרסומי הנציבות באתר gov.il. הנוסח המחייב הוא המסמך המקורי.</p>
     </div>
     <div>
-      <img src="media/cdo-logo-sm.png" alt="יחידת ה־CDO, משרד המשפטים">
+      <img src="media/cdo-logo-sm.png" width="354" height="360" loading="lazy" alt="יחידת ה־CDO, משרד המשפטים">
       <small>פרויקט פיילוט של יחידת ה־CDO, משרד המשפטים</small>
     </div>
     <div>
@@ -536,6 +536,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=9"></script>
+<script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

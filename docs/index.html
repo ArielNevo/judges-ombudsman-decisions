@@ -6,7 +6,7 @@
 /* Pages caches index.html for ~10 minutes and it cannot carry a version in its own URL.
    Ask the server (no cache) which release is live; if this page is older, reload it under a fresh URL. */
 (function () {
-  var REL = "10";
+  var REL = "11";
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
     if (!v || v.rel === REL) return;
     var u = new URL(location.href); if (u.searchParams.get("rel") === v.rel) return;
@@ -28,14 +28,14 @@
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@300..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#" data-view="search" aria-label="שאלו את הנציבות, לעמוד הבית">
+    <a class="brand" href="#" data-view="search" title="לעמוד הבית">
       <svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true">
         <rect width="64" height="64" rx="18" fill="#0b1230"/>
         <path d="M32 12v40M20 52h24" stroke="#f6f3ec" stroke-width="3.4" stroke-linecap="round"/>
@@ -536,6 +536,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=10"></script>
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

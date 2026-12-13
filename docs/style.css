@@ -4,7 +4,7 @@
 :root{
   --paper:#f6f3ec; --paper-2:#efe8da; --card:#ffffff; --ink:#14161a; --ink-2:#3b3f4a; --muted:#6c6f78; --line:#e3dccd;
   --navy:#0b1230; --navy-2:#141a3d; --blue:#2b3cff; --violet:#7b5cff; --cyan:#3ad1ff;
-  --copper:#c5773f; --amber:#f2a65a; --coral:#ff7a59; --mint:#a9e7cb; --teal:#0e6b63;
+  --copper:#c5773f; --copper-text:#9a5523; --amber:#f2a65a; --coral:#ff7a59; --mint:#a9e7cb; --teal:#0e6b63;
   --ok:#1f8a5b; --bad:#c2452d; --part:#b7791f; --neutral:#6c6f78;
   --r:18px; --r-sm:12px;
   --sh:0 1px 2px rgba(20,22,26,.05),0 8px 24px -12px rgba(20,22,26,.18);
@@ -13,6 +13,7 @@
   --ease:cubic-bezier(.2,.8,.2,1);
 }
 @media (prefers-color-scheme:dark){
+  :root{--copper-text:#e09a66}
   :root{--paper:#0f1220;--paper-2:#151a2c;--card:#181d31;--ink:#eef0f6;--ink-2:#c9cddb;--muted:#9097ab;--line:#2a3148;
     --ok:#4fd18f;--bad:#ff8a70;--part:#f2b552;--neutral:#9097ab;--sh:0 1px 0 rgba(255,255,255,.03);--sh-lg:0 30px 60px -30px rgba(0,0,0,.6)}
 }
@@ -564,3 +565,11 @@ dialog.guide{width:min(920px,96vw)}
 @media (max-width:500px){.suggest:empty{min-height:178px}}
 @media (max-width:460px){.suggest:empty{min-height:225px}.counters:empty{min-height:177px}.sources:empty{min-height:487px}}
 @media (max-width:700px){.hero::before{top:-660px}}
+/* phones: comfortable touch targets and nothing under 13px; copper text dark enough to read */
+.dyk-tag,.kicker,.eyebrow-dark,.summary b,.occ{color:var(--copper-text)}
+@media (max-width:760px){
+  .row-actions{gap:4px 18px;margin-top:4px}
+  .row-actions a,.row-actions button,.toolbar .link,.dyk-text .link{min-height:40px;display:inline-flex;align-items:center}
+  .chip,.src,.badge,.small,.sem,.extract-note,.provenance,.dyk-text small,.counters span,.o-mini span,.o-kpi span{font-size:.84rem}
+  button.chip{min-height:32px}
+}

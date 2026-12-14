@@ -1,9 +1,9 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=11";
-import {Semantic, sentences} from "./semantic.js?v=11";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=11";
-import {renderOfficial} from "./official.js?v=11";
-const REL = "v=11";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=12";
+import {Semantic, sentences} from "./semantic.js?v=12";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=12";
+import {renderOfficial} from "./official.js?v=12";
+const REL = "v=12";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -126,11 +126,14 @@ async function search({keepPage = false, fromHistory = false} = {}) {
       notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־35MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
       if (!search.pending) { search.pending = true; ensureModel().then(() => { search.pending = false; if (state.q === q) search({keepPage: true, fromHistory: true}); }); }
     }
-    const strict = ENG.run(q, {...opts(), substring: true}), loose = ENG.runLoose(q, opts());
-    hl = loose.hl; empty = false;
+    // Forms with another ending (תלונה, תלונות) do not change the order or the quotes of a question, where meaning already covers them:
+    // the documents that only they bring join a short search at the end of the list, and are counted.
+    const o = {...opts(), swap: false}, wide = tokenize(q).length <= 3;
+    const strict = ENG.run(q, {...o, substring: true}), loose = ENG.runLoose(q, o), more = wide ? ENG.run(q, {...opts(), substring: true}) : strict;
+    hl = wide ? ENG.runLoose(q, opts()).hl : loose.hl; empty = false;
     (strict.hl.subs || []).forEach(x => hl.subs.push(x));
     const shortQ = tokenize(q).length <= 2;          // one or two words: the user is looking for where they appear
-    exactHits = strict.scores.size;
+    exactHits = more.scores.size;
     const lexRank = [...loose.scores.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const fused = new Map();
     lexRank.forEach((d, r) => fused.set(d, (fused.get(d) || 0) + 1 / (60 + r)));
@@ -144,6 +147,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
       const top = [...seen.keys()].slice(0, 40);
       top.forEach(d => keep.add(d));
     } else if (SEM.state === "failed") notice = "המודל הסמנטי לא נטען בדפדפן הזה, ולכן החיפוש מבוסס מילים בלבד.";
+    for (const [d, sc] of more.scores) if (!keep.has(d)) { keep.add(d); fused.set(d, sc * 1e-5); }
     scores = new Map([...fused.entries()].filter(([d]) => keep.has(d)));
   }
   if (q && TEXT_NOTE[texts.state]) notice = (notice ? notice + " " : "") + TEXT_NOTE[texts.state];
@@ -442,7 +446,7 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
       <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
 }

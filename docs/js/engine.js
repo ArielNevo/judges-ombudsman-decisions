@@ -12,6 +12,14 @@ const FIELD_W = [3.0, 1.6, 1.0];
 const SUFFIXES = ["", "ה", "ת", "ים", "ות", "ית", "יות", "יים", "י", "ו", "יו", "יה", "יהמ", "יהנ", "ני", "נו", "כ", "כמ", "כנ", "המ", "הנ", "תו", "תה", "תי", "תמ", "תנ", "ותיו", "ותיה", "ותיהמ"];
 const fold = s => s.replace(/[ךםןףץ]/g, c => ({"ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ"}[c]));
 SUFFIXES.forEach((x, i) => { SUFFIXES[i] = fold(x); });     // compare in folded form (ים → ימ)
+/** singular and plural of words whose ending is replaced, not added to (folded letters): ביצה → ביצים, דירה → דירות and דירת, דירות → דירה, שכנים → שכן */
+export function numberForms(term) {
+  const f = fold(term), cut = n => f.slice(0, -n), join = (s, xs) => s.length < 3 ? [] : xs.map(x => s + fold(x));
+  if (/ה$/.test(f)) return join(cut(1), ["ת", "ות", "ים", "תי", "תו", "תם", "תנו", "ותי", "ותיו", "ותיה", "ותיהם", "ותינו"]);
+  if (/ות$/.test(f) && !/יות$/.test(f)) return join(cut(2), ["ה", "ת", "ים"]);
+  if (/ימ$/.test(f)) return join(cut(2), ["", "ה", "ות", "י"]);
+  return [];
+}
 export const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const normalize = s => String(s || "").replace(/[֑-ׇ]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/[־–]/g, " ").toLowerCase();
 export const tokenize = s => (normalize(s).match(TOKEN_RE) || []).map(t => t.replace(/["']/g, ""));
@@ -94,6 +102,8 @@ export class Engine {
     if (opt.prefix && this.bases.has(term)) this.bases.get(term).forEach(t => out.add(t));
     if (opt.suffix !== false && /^[\u05D0-\u05EA]{2,}$/.test(term)) {
       const f = fold(term);
+      const take = ts => ts && ts.forEach(t => (opt.prefix || t.startsWith(term.slice(0, 1))) && out.add(t));
+      if (opt.swap !== false) numberForms(term).forEach(v => take(this.fbases.get(v)));
       for (const suf of SUFFIXES) { const ts = this.fbases.get(f + suf); if (ts) ts.forEach(t => (opt.prefix || t.startsWith(term.slice(0, 1))) && out.add(t)); }
     }
     // derived forms: the same stem followed by up to 5 more letters (הומור → הומוריסטי, הומוריסטית)
@@ -198,7 +208,11 @@ export class Engine {
         hl.forms.push({term: atom.v, eq: !!atom.eq, forms});
       }
       if (!toks.size) hl.missing.push(atom.v);
-      const sc = this.scoreTokens(toks, fields);
+      const near = atom.eq || opt.exactForm || atom.v.endsWith("*") || !numberForms(atom.v).length ? toks : this.expand(atom.v, {...opt, swap: false});
+      const far = new Set([...toks].filter(t => !near.has(t))), sc = this.scoreTokens(near, fields);
+      // forms with another ending count for half and apart: some are other words (חלקה → חלקים), and a common one must not cheapen a rare one (לדיונים, לדיון)
+      if (far.size) for (const [d, s] of this.scoreTokens(far, fields)) sc.set(d, (sc.get(d) || 0) + s / 2);
+      const row = hl.forms?.find(f => f.term === atom.v); if (row) row.far = far;
       // safety net for rare words only: a common word already has plenty of whole-word matches
       if (opt.substring && !atom.eq && fields.includes(2) && !atom.v.endsWith("*") && atom.v.length >= 3 && sc.size < 15) {
         const sub = this.substring(atom.v);

@@ -58,7 +58,7 @@ if (SEARCH) {
   const passages = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'data', 'passages.json'), 'utf8'));
   const texts = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'data', 'texts.json'), 'utf8'));
   const vals = Object.values(texts).map(v => (typeof v === 'string' ? v : JSON.stringify(v)));
-  const modelDir = path.join(root, 'docs', 'models', 'e5-small-he');
+  const modelDir = path.join(root, 'docs', 'models', 'e5-small-he-2');
   const du = d => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? du(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
   stats.search = {
     passages: passages.length, n_decisions: vals.length,

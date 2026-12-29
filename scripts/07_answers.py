@@ -41,7 +41,7 @@ if bad: sys.exit(1)
 if "--check" in sys.argv: sys.exit()
 
 spec = importlib.util.spec_from_file_location("m", at("scripts", "06_build_web_model.py")); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-d = at("docs", "models", "e5-small-he"); emb = m.embedder(os.path.join(d, "onnx", "model_quantized.onnx"), os.path.join(d, "tokenizer.json"))
+d = at("docs", "models", "e5-small-he-2"); emb = m.embedder(os.path.join(d, "onnx", "model_quantized.onnx"), os.path.join(d, "tokenizer.json"))
 V = np.array([emb(["query: " + w])[0] for a in qa for w in [a["q"], *a["alts"]]], dtype="float32")      # one at a time, as in the browser
 np.round(V / np.abs(V).max(1, keepdims=True) * 127).astype("int8").tofile(at("docs", "data", "answers.i8"))
 json.dump({"groups": GROUPS, "check": check, "qa": qa}, open(at("docs", "data", "answers.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

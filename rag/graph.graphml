@@ -12723,16 +12723,10 @@
 <edge source="commissioner:אשר קולה" target="doc:op-01-25">
   <data key="d4">decided_by</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:977-26">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:877-26-000">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:701-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:decision-essence-600-26">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:553-26-000">
@@ -12787,9 +12781,6 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:18-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:386-22">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:405-22">
@@ -15516,9 +15507,6 @@
 <edge source="outcome:מוצדקת" target="doc:643-26">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת" target="doc:512-26">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת" target="doc:659-26-000">
   <data key="d4">outcome</data>
 </edge>
@@ -15573,9 +15561,6 @@
 <edge source="outcome:מוצדקת" target="doc:374-25-000">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת" target="doc:329-25-000">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת" target="doc:366-25-000">
   <data key="d4">outcome</data>
 </edge>
@@ -15619,9 +15604,6 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:10-23-1">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:592-23">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:819-23">
@@ -15718,9 +15700,6 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:141-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:926-20">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:22-21">
@@ -15874,9 +15853,6 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:61166">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:51615">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:20516">
@@ -16159,9 +16135,6 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:38219">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:68219">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת" target="doc:66419">
@@ -19313,6 +19286,9 @@
 <edge source="outcome:מוצתה בהערה" target="doc:1032-26">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:מוצתה בהערה" target="doc:977-26">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצתה בהערה" target="doc:98-226">
   <data key="d4">outcome</data>
 </edge>
@@ -19335,6 +19311,12 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:805-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:decision-essence-600-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:512-26">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:581-26">
@@ -19412,6 +19394,9 @@
 <edge source="outcome:מוצתה בהערה" target="doc:771-25-000">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:מוצתה בהערה" target="doc:329-25-000">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצתה בהערה" target="doc:312-25-000">
   <data key="d4">outcome</data>
 </edge>
@@ -19475,6 +19460,9 @@
 <edge source="outcome:מוצתה בהערה" target="doc:719-23">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:מוצתה בהערה" target="doc:592-23">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצתה בהערה" target="doc:165-23">
   <data key="d4">outcome</data>
 </edge>
@@ -19514,6 +19502,9 @@
 <edge source="outcome:מוצתה בהערה" target="doc:549-22">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:מוצתה בהערה" target="doc:386-22">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצתה בהערה" target="doc:153-22">
   <data key="d4">outcome</data>
 </edge>
@@ -19539,6 +19530,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:99-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:926-20">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:62-21">
@@ -19596,6 +19590,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:266616">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:51615">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:73215">
@@ -19674,6 +19671,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:20019">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:68219">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:61719">

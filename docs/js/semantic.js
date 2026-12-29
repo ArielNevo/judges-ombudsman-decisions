@@ -1,7 +1,7 @@
 /* Semantic search in the browser: a trimmed, int8 multilingual-e5-small stored in this repo (docs/models),
    run with transformers.js and onnxruntime-web (WASM), both served from this site (docs/vendor), in a thread of their own
    (sem-worker.js). No server, no API key, no per-query cost, and nothing to load from another site. */
-const REL = "v=15";   // bump on each release (also in index.html and the import URLs)
+const REL = "v=16";   // bump on each release (also in index.html and the import URLs)
 const MODEL = "e5-small-he";
 
 export class Semantic {

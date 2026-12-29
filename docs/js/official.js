@@ -49,7 +49,7 @@ function yearBars(holder, rows, key, unit, color, onPick) {
   const vals = rows.map(r => r[key]).filter(v => v != null);
   const max = Math.max(...vals) * 1.08 || 1;
   const step = (W - pl - pr) / rows.length, bw = Math.min(26, step - 6);
-  const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "גרף עמודות לפי שנה"});
+  const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "group", "aria-label": "גרף עמודות לפי שנה"});
   const y = v => pt + (H - pt - pb) * (1 - v / max);
   for (let i = 0; i <= 4; i++) {
     const v = max / 4 * i, yy = y(v);
@@ -70,10 +70,10 @@ function yearBars(holder, rows, key, unit, color, onPick) {
       el("path", {d: `M${cx - bw / 2},${H - pb} V${top + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${H - pb} Z`,
         fill: PARTIAL[r.year] || est != null ? `url(#o-hatch-${key})` : color, class: "o-mark", style: `animation-delay:${i * 28}ms`}, g);
       if (sel === r.year || i === rows.length - 1 || v === Math.max(...vals) || est != null) {
-        const t = el("text", {x: cx, y: top - 5, class: "o-val", "text-anchor": "middle"}, g); t.textContent = (est != null ? "≈" : "") + fmt(v) + (unit === "%" ? "%" : "");
+        const t = el("text", {x: cx, y: top - 5, class: "o-val", "text-anchor": "middle", "aria-hidden": "true", "pointer-events": "none"}, s); t.textContent = (est != null ? "≈" : "") + fmt(v) + (unit === "%" ? "%" : "");
       }
     }
-    if (i % (rows.length > 16 ? 2 : 1) === 0 || sel === r.year) { const t = el("text", {x: cx, y: H - pb + 16, class: "o-ax", "text-anchor": "middle"}, g); t.textContent = r.year; }
+    if (i % (rows.length > 16 ? 2 : 1) === 0 || sel === r.year) { const t = el("text", {x: cx, y: H - pb + 16, class: "o-ax", "text-anchor": "middle", "aria-hidden": "true", "pointer-events": "none"}, s); t.textContent = r.year; }
     const html = () => `<b>${r.year}</b>${PARTIAL[r.year] ? ` <span class="o-pt">${PARTIAL[r.year]}</span>` : ""}<br>${MEASURES.find(m => m.k === key)?.label || ""}: <b>${v == null ? "לא פורסם בדוח" : (est != null ? "≈" : "") + fmt(v) + unit}</b>${est != null ? `<br><span class="o-pt">הדוח לא פרסם שיעור; חישוב שלנו: ${fmt(r.justified)} מוצדקות מתוך ${fmt(r.decided_on_merits)} שבוררו</span>` : srcLine(r, key)}`;
     g.addEventListener("mousemove", e => tip(html(), e));
     g.addEventListener("mouseleave", () => tip(null));
@@ -90,7 +90,7 @@ function publishedBars(holder, rows) {
   const max = Math.max(...rows.map(r => r.complaints_decided || 0)) * 1.05;
   const step = (W - pl - pr) / rows.length, bw = Math.min(26, step - 6);
   const [c1, c2] = CAT();
-  const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "החלטות שניתנו לעומת החלטות שפורסמו, לפי שנה"});
+  const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "group", "aria-label": "החלטות שניתנו לעומת החלטות שפורסמו, לפי שנה"});
   const y = v => pt + (H - pt - pb) * (1 - v / max);
   [0, .5, 1].forEach(f => { const yy = y(max * f); el("line", {x1: pl, x2: W - pr, y1: yy, y2: yy, class: "o-grid"}, s); const t = el("text", {x: pl - 6, y: yy + 4, class: "o-ax", "text-anchor": "end"}, s); t.textContent = Math.round(max * f).toLocaleString("he-IL"); });
   rows.forEach((r, i) => {
@@ -99,8 +99,8 @@ function publishedBars(holder, rows) {
     el("rect", {x: cx - step / 2, y: pt, width: step, height: H - pt - pb, fill: "transparent"}, g);
     if (d) el("rect", {x: cx - bw / 2, y: y(d), width: bw, height: H - pb - y(d), rx: 4, fill: c1, opacity: .28, class: "o-mark"}, g);
     if (p) el("rect", {x: cx - bw / 2 + 2, y: y(p) - 2, width: bw - 4, height: Math.max(2, H - pb - y(p)), rx: 3, fill: c2, class: "o-mark", stroke: "var(--card)", "stroke-width": 2}, g);
-    if (d && p >= 10) { const t = el("text", {x: cx, y: y(d) - 5, class: "o-val", "text-anchor": "middle"}, g); t.textContent = Math.round(100 * p / d) + "%"; }
-    if (i % 2 === 0) { const t = el("text", {x: cx, y: H - pb + 15, class: "o-ax", "text-anchor": "middle"}, g); t.textContent = r.year; }
+    if (d && p >= 10) { const t = el("text", {x: cx, y: y(d) - 5, class: "o-val", "text-anchor": "middle", "aria-hidden": "true", "pointer-events": "none"}, s); t.textContent = Math.round(100 * p / d) + "%"; }
+    if (i % 2 === 0) { const t = el("text", {x: cx, y: H - pb + 15, class: "o-ax", "text-anchor": "middle", "aria-hidden": "true", "pointer-events": "none"}, s); t.textContent = r.year; }
     g.addEventListener("mousemove", e => tip(`<b>${r.year}</b><br>החלטות שניתנו: <b>${fmt(d)}</b><br>פורסמו במאגר (תמציות והחלטות מלאות): <b>${fmt(p)}</b>${d ? `<br>שיעור הפרסום: <b>${(100 * p / d).toFixed(1)}%</b>` : ""}`, e));
     g.addEventListener("mouseleave", () => tip(null));
   });
@@ -116,12 +116,12 @@ function groundsBars(holder, rows, groups) {
   const cols = CAT(), use = rows.filter(r => r.justified != null);
   const step = (W - pl - pr) / use.length, bw = Math.min(28, step - 6);
   const every = step >= 26 ? 1 : step >= 16 ? 2 : 3, newest = use.length - 1;
-  const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "התפלגות העילות של התלונות המוצדקות לפי שנה, ומספר התלונות המוצדקות בכל שנה"});
+  const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "group", "aria-label": "התפלגות העילות של התלונות המוצדקות לפי שנה, ומספר התלונות המוצדקות בכל שנה"});
   const defs = el("defs", {}, s), pat = el("pattern", {id: "o-hatch-na", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}, defs);
   el("rect", {width: 6, height: 6, fill: NEUTRAL(), opacity: .25}, pat); el("line", {x1: 0, y1: 0, x2: 0, y2: 6, stroke: NEUTRAL(), "stroke-width": 2}, pat);
   use.forEach((r, i) => {
     const cx = W - pr - (i + .5) * step, tot = groups.reduce((a, gname) => a + (r.topics[gname] || 0), 0);
-    const g = el("g", {class: "o-bar", tabindex: 0, "aria-label": `${r.year}: ${fmt(r.justified)} תלונות מוצדקות${tot ? "" : ", ללא פילוח לפי עילה"}`}, s);
+    const g = el("g", {class: "o-bar", tabindex: 0, role: "img", "aria-label": `${r.year}: ${fmt(r.justified)} תלונות מוצדקות${tot ? "" : ", ללא פילוח לפי עילה"}`}, s);
     el("rect", {x: cx - step / 2, y: pt, width: step, height: H - pt - pb, fill: "transparent"}, g);
     if (!tot) {
       el("rect", {x: cx - bw / 2, y: pt + 1, width: bw, height: H - pt - pb - 2, rx: 3, fill: "url(#o-hatch-na)", class: "o-mark"}, g);
@@ -137,7 +137,7 @@ function groundsBars(holder, rows, groups) {
       acc += h;
     });
     if ((newest - i) % every === 0 || (!tot && every === 1)) { const t = el("text", {x: cx, y: pt - 6, class: "o-n", "text-anchor": "middle"}, g); t.textContent = fmt(r.justified); }
-    if ((newest - i) % every === 0 && (tot || every === 1)) { const t = el("text", {x: cx, y: H - pb + 15, class: "o-ax", "text-anchor": "middle"}, g); t.textContent = r.year; }
+    if ((newest - i) % every === 0 && (tot || every === 1)) { const t = el("text", {x: cx, y: H - pb + 15, class: "o-ax", "text-anchor": "middle", "aria-hidden": "true", "pointer-events": "none"}, s); t.textContent = r.year; }
     const body = tot
       ? groups.map((gname, gi) => r.topics[gname] ? `<span class="o-sw" style="background:${cols[gi]}"></span>${esc(gname)}: <b>${r.topics[gname]}</b> (${Math.round(100 * r.topics[gname] / tot)}%)` : "").filter(Boolean).join("<br>")
       : `הדוח לא פילח את התלונות המוצדקות של שנה זו לפי עילה.`;

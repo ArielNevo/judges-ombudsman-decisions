@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=15";
-import {Semantic, sentences} from "./semantic.js?v=15";
-import {smartSearch, passage} from "./rank.js?v=15";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=15";
-import {renderOfficial} from "./official.js?v=15";
-const REL = "v=15";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=16";
+import {Semantic, sentences} from "./semantic.js?v=16";
+import {smartSearch, passage} from "./rank.js?v=16";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=16";
+import {renderOfficial} from "./official.js?v=16";
+const REL = "v=16";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -130,9 +130,9 @@ async function search({keepPage = false, fromHistory = false} = {}) {
       notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־60MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
       if (!search.pending) { search.pending = true; ensureModel().then(() => { search.pending = false; if (state.q === q) search({keepPage: true, fromHistory: true}); }); }
     }
-    let r;
-    try { r = await smartSearch(ENG, SEM.state === "ready" ? SEM : null, q, opts()); }
-    catch (e) { console.warn("the language model stopped, searching by words", e); SEM.stop(); modelLine(); r = await smartSearch(ENG, null, q, opts()); }
+    let r; const o = {...opts(), scope: nFilters() ? d => passYears(D[d]) && passFacets(D[d]) : null};
+    try { r = await smartSearch(ENG, SEM.state === "ready" ? SEM : null, q, o); }
+    catch (e) { console.warn("the language model stopped, searching by words", e); SEM.stop(); modelLine(); r = await smartSearch(ENG, null, q, o); }
     if (me !== run) return;
     ({scores, hl, exactHits, semDocs, passages, guided, quotes} = r); empty = false;
     if (SEM.state === "failed") notice = `מודל השפה לא פועל כרגע בדפדפן הזה, ולכן התוצאות הן לפי מילים בלבד. <button class="link" data-loadmodel="1">ניסיון נוסף</button>`;
@@ -147,9 +147,9 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   last = {list, hl: empty ? null : hl, sem: semDocs, passages, guided, quotes, base, exact, q, exactHits, smart: !!q && !exact};
   renderFacets(base);
   $("#notice").innerHTML = notice ? `<div class="notice">${notice}</div>` : "";
-  renderActive();
+  renderActive(); renderQuick();
   renderList();
-  writeHash();
+  writeHash(); renderSaved();
   await renderTurn(me);
   if (state.view === "insights") drawPerspective();
 }
@@ -295,6 +295,31 @@ function renderActive() {
   if (state.y1 || state.y2) chips.push(`<button data-rm="years">✕ ${state.y1 || "…"}–${state.y2 || "…"}</button>`);
   $("#active").innerHTML = chips.join("");
 }
+/* one tap for one kind of document. In a smart search the list is of the closest documents, so a number here would say little: numbers appear only when words are counted. */
+const KINDS = {"תמצית החלטה": "תמציות", "החלטה מלאה שהותרה לפרסום": "החלטות מלאות", "חוות דעת": "חוות דעת", "עמדת נציב": "עמדות נציב", "ריכוז החלטות וחוות דעת": "ספר ריכוז ההחלטות", "דוח שנתי": "דוחות שנתיים"};
+function renderQuick() {
+  const on = state.f.src, n = {}; let all = 0;
+  if (!last.smart) for (const d of last.base) { const doc = D[d]; if (passYears(doc) && passFacets(doc, "src")) { n[doc.src_label] = (n[doc.src_label] || 0) + 1; all++; } }
+  const chip = (v, t, k) => `<button type="button" data-quick="${esc(v)}" aria-pressed="${v ? on.size === 1 && on.has(v) : !on.size}">${esc(t)}${last.smart ? "" : `<span class="num">${(k || 0).toLocaleString("he-IL")}</span>`}</button>`;
+  $("#quick").innerHTML = chip("", "כל הסוגים", all) + Object.entries(KINDS).map(([v, t]) => chip(v, t, n[v])).join("");
+}
+/* Searches the visitor chose to keep: in this browser only, and only after a press on the button */
+const KEEP = "judges-saved-searches";
+const savedList = () => { try { const x = JSON.parse(localStorage.getItem(KEEP)); return Array.isArray(x) ? x.filter(s => typeof s?.h === "string" && typeof s?.t === "string") : []; } catch { return []; } };
+const store = l => { try { localStorage.setItem(KEEP, JSON.stringify(l.slice(0, 30))); return true; } catch { return false; } };
+const searchName = () => [state.q, ...Object.entries(state.f).flatMap(([k, s]) => [...s].map(v => k === "src" ? KINDS[v] || v : FACETS[k].label ? FACETS[k].label(v) : v)), state.y1 || state.y2 ? `${state.y1 || "…"}–${state.y2 || "…"}` : ""].filter(Boolean).join(" · ");
+function renderSaved() {
+  const l = savedList(), b = $("#save-search"), h = hashFor(""), on = l.some(s => s.h === h);
+  b.hidden = !state.q && !nFilters(); b.setAttribute("aria-pressed", on);
+  b.innerHTML = `<span aria-hidden="true">${on ? "★" : "☆"}</span> <span>${on ? "החיפוש שמור" : "שמירת החיפוש"}</span>`;
+  $("#saved").hidden = !l.length;
+  $("#saved").innerHTML = l.length ? `<span>חיפושים שמורים במכשיר הזה:</span>` + l.map((s, i) => `<span class="one"><button type="button" data-saved="${i}">${esc(s.t)}</button><button type="button" data-unsave="${i}" aria-label="מחיקת החיפוש השמור: ${esc(s.t)}">✕</button></span>`).join("") : "";
+}
+function toggleSaved() {
+  const l = savedList(), h = hashFor(""), i = l.findIndex(s => s.h === h);
+  if (i >= 0) l.splice(i, 1); else l.unshift({h, t: searchName()});
+  toast(!store(l) ? "הדפדפן לא מאפשר לשמור" : i >= 0 ? "החיפוש הוסר מהרשימה" : "החיפוש נשמר במכשיר הזה"); renderSaved();
+}
 function renderHistory() {
   $("#history").hidden = history.length < 2;
   $("#history").innerHTML = `<span>שאלות קודמות:</span>` + history.slice(1).map(h => `<button data-hist="${esc(h)}">${esc(h)}</button>`).join("");
@@ -326,14 +351,14 @@ function openDoc(id, push = true, focusSimilar = false) {
   $("#doc-similar").innerHTML = doc.similar.map(([o, l]) => { const od = byId.get(o); return od ? `<li><span><a href="#doc=${encodeURIComponent(o)}" data-open="${esc(o)}">${esc(od.title)}</a> <span class="simlab l${l}">${LAB[l]}</span><br><span class="muted small">${esc(od.src_label)}${od.date ? " · " + fmtDate(od.date) : od.year ? " · " + od.year : ""}${od.outcome ? " · " + esc(od.outcome) : ""}</span></span></li>` : ""; }).join("");
   $("#doc-prov").innerHTML = `<b>מקור השדות:</b> נציב: ${esc({signature: "חתימה במסמך", "term dates": "לפי תקופת הכהונה", letterhead: "נייר המכתבים של הלשכה"}[doc.comm_src] || doc.comm_src || "לא רלוונטי")}; תוצאה: ${esc({rule: "זיהוי אוטומטי", "manual review": "קריאה פרטנית של מודל שפה", "rule:title": "זיהוי מהכותרת", "no file": "אין קובץ", "not a complaint decision": "לא רלוונטי: אינו הכרעה בתלונה"}[doc.out_src] || doc.out_src)}.`
     + (doc.publisher ? ` התמצית פורסמה על נייר המכתבים של לשכת הנציב ${esc(doc.publisher)}.` : "") + (doc.aliases?.length ? ` פורסמה פעמיים ב־gov.il (גם כ־${esc(doc.aliases.join(", "))}).` : "");
-  const dlg = $("#doc");
-  if (!dlg.open) dlg.showModal();
+  const dlg = $("#doc"), inside = dlg.open;
+  if (!inside) dlg.showModal();
   $(".doc-main").scrollTop = 0;
   $("#find-in").value = "";
   docCur = {doc, marks: [], i: 0, waiting: txt === undefined};
   collectMarks(!focusSimilar);
   if (focusSimilar) setTimeout(() => $("#doc-similar").scrollIntoView({block: "nearest", behavior: "smooth"}), 120);
-  if (push) writeHash(id);
+  if (push) pushDoc(id, inside);
 }
 /* ---- find inside the open document ---- */
 let docCur = {doc: null, marks: [], i: 0};
@@ -359,7 +384,9 @@ function setDocTab(t) {
   $("#doc-text").hidden = t !== "text"; $("#doc-pdf").hidden = t !== "pdf";
   const fr = $("#doc-pdf iframe"); if (t === "pdf" && fr && !fr.src) fr.src = fr.dataset.src;
 }
-function closeDoc() { const d = $("#doc"); if (d.open) d.close(); const f = $("#doc-pdf iframe"); if (f) f.removeAttribute("src"); }
+let byCode = false;                  // the page closed the document itself, on its way to somewhere else
+const dropFrame = () => { const f = $("#doc-pdf iframe"); if (f) f.removeAttribute("src"); };
+function closeDoc() { const d = $("#doc"); if (d.open) { byCode = true; d.close(); } dropFrame(); }
 function citation(doc) {
   const kind = doc.source === "book" ? "ריכוז החלטות וחוות דעת, פרק" : doc.source === "reports" ? (doc.case || "דוח שנתי") : doc.src_label + (doc.case ? " מס'" : "");
   const no = doc.case && doc.source !== "reports" ? " " + doc.case : "", when = doc.date ? fmtDate(doc.date) : doc.page ? "עמ' " + doc.page : "";
@@ -390,8 +417,8 @@ async function drawPerspective() {
   $("#persp").innerHTML = PERSPECTIVES.map(p => `<button role="tab" aria-selected="${p.id === state.persp}" class="${p.id === state.persp ? "on" : ""}" data-persp="${p.id}">${p.name}<small>${p.sub}</small></button>`).join("");
   const filtered = state.q || nFilters();
   const ctx = {D, TOPICS, G, STATS, color, hits: filtered ? new Set(last.list.map(d => D[d].id)) : null,
-    open: id => openDoc(id), filter: (k, v) => { state.f[k] = new Set([v]); setView("search"); search(); },
-    filter2: o => { for (const [k, v] of Object.entries(o)) state.f[k] = new Set([v]); setView("search"); search(); },
+    open: id => openDoc(id), filter: (k, v) => { state.f[k] = new Set([v]); setView("search", false); search(); },
+    filter2: o => { for (const [k, v] of Object.entries(o)) state.f[k] = new Set([v]); setView("search", false); search(); },
     tools: list => { $("#viz-tools").innerHTML = list.map(([t, l], i) => `<button type="button" data-tool="${i}" aria-label="${l}">${t}</button>`).join(""); $$("#viz-tools button").forEach((b, i) => b.onclick = list[i][2]); },
     relegend: () => drawPerspective()};
   $("#viz-tools").innerHTML = "";
@@ -460,7 +487,8 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. חיפוש שנשלח לפני שהעמוד סיים להיטען אינו הולך לאיבוד. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 6:</b> כפתור "חזרה" סוגר מסמך פתוח ומחזיר לחיפוש הקודם; אפשר לשמור חיפושים במכשיר; סינון לפי סוג מסמך בלחיצה אחת, וסינון בחיפוש החכם מביא יותר מסמכים מהסוג שנבחר; תיקוני נגישות והצהרת נגישות; הגופנים נטענים מהאתר עצמו. סדר התוצאות לא השתנה.</li>
+      <li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. חיפוש שנשלח לפני שהעמוד סיים להיטען אינו הולך לאיבוד. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
       <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
 }
@@ -581,7 +609,33 @@ function observeReveal() {
 }
 
 /* ================= URL state ================= */
-function writeHash(docId) {
+/* A question, a view and an open document are places the Back button returns to; a filter or a sort order only changes the address.
+   Each document's entry knows how many documents were opened since the list (n), so closing it goes back to the list itself. */
+let shown = "", booted = false;      // shown: the address the page shows now
+const place = h => { const p = new URLSearchParams(h.replace(/^#/, "")), doc = p.get("doc") || ""; p.delete("doc"); return {doc, base: p.toString()}; };
+const address = h => h ? "#" + h : location.pathname;
+function writeHash(docId = $("#doc").open ? docCur.doc.id : "") {
+  const h = hashFor(docId), cur = new URLSearchParams(location.hash.slice(1)), was = window.history.state;
+  const moved = booted && ((cur.get("q") || "") !== state.q || (cur.get("view") || "search") !== state.view);
+  if (moved) window.history.pushState({n: 0}, "", address(h)); else window.history.replaceState(docId ? was : {n: 0}, "", address(h));
+  shown = location.hash;
+}
+function pushDoc(id, inside) {
+  const n = window.history.state?.n || 0, h = address(hashFor(id));
+  if (place(location.hash).doc === id) window.history.replaceState(window.history.state, "", h); else window.history.pushState({n: inside && !n ? 0 : n + 1}, "", h);
+  shown = location.hash;
+}
+/** the visitor closed the document */
+function leaveDoc() { const n = window.history.state?.n || 0; if (n) window.history.go(-n); else writeHash(""); }
+/** Back, Forward, a saved search, or an address typed by hand */
+function follow() {
+  if (location.hash === shown) return;
+  if (location.hash && !location.hash.includes("=")) return;                      // a link to a place in the page
+  const to = place(location.hash), same = to.base === hashFor(""), id = MOVED[to.doc] || to.doc; shown = location.hash;
+  if (!same) { const {view} = readHash(); if (!to.doc) closeDoc(); search({fromHistory: true}); setView(view, false); }
+  if (id && byId.has(id)) openDoc(id, false); else closeDoc();
+}
+function hashFor(docId) {
   const p = new URLSearchParams();
   if (state.q) p.set("q", state.q);
   if (state.mode !== "smart") p.set("mode", state.mode);
@@ -591,8 +645,7 @@ function writeHash(docId) {
   if (state.view !== "search") p.set("view", state.view);
   if (state.view === "insights" && state.persp !== "map") p.set("p", state.persp);
   if (docId) p.set("doc", docId);
-  const h = p.toString();
-  history.length; window.history.replaceState(null, "", h ? "#" + h : location.pathname);
+  return p.toString();
 }
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -602,8 +655,9 @@ function readHash() {
   state.y1 = +p.get("y1") || null; state.y2 = +p.get("y2") || null;
   $("#y-from").value = state.y1 || ""; $("#y-to").value = state.y2 || "";
   $("#opt-sort").value = p.get("sort") || "rel";
-  state.persp = p.get("p") || "map";
-  return {view: p.get("view") || "search", doc: p.get("doc")};
+  state.persp = PERSPECTIVES.some(x => x.id === p.get("p")) ? p.get("p") : "map";
+  state.view = p.get("view") || "search"; if (!document.getElementById("view-" + state.view)) state.view = "search";
+  return {view: state.view, doc: p.get("doc")};
 }
 function setMode(m, run = true) {
   state.mode = m;
@@ -625,7 +679,7 @@ function bind() {
   $("#guide").addEventListener("click", e => {
     if (e.target.id === "guide" || e.target.closest("[data-close-guide]")) { $("#guide").close(); return; }
     const ex = e.target.closest("[data-gq]");
-    if (ex) { $("#guide").close(); $("#q").value = ex.dataset.gq; if (ex.dataset.gm) setMode(ex.dataset.gm); setView("search"); search(); }
+    if (ex) { $("#guide").close(); $("#q").value = ex.dataset.gq; if (ex.dataset.gm) setMode(ex.dataset.gm, false); setView("search", false); search(); }
   });
   const morphSync = () => { const on = $("#opt-prefix").checked || $("#opt-suffix").checked || $("#opt-derive").checked; $("#morph-btn").classList.toggle("on", on); $("#morph-btn").setAttribute("aria-pressed", on); };
   $("#morph-btn").onclick = () => { const on = $("#morph-btn").getAttribute("aria-pressed") !== "true"; ["#opt-prefix", "#opt-suffix", "#opt-derive", "#opt-substring"].forEach(x => $(x).checked = on); morphSync(); if (state.q) search(); };
@@ -651,13 +705,16 @@ function bind() {
   $(".dyk").addEventListener("pointerenter", () => clearTimeout(dykTimer));
   $(".dyk").addEventListener("pointerleave", () => { dykTimer = setTimeout(() => dyk(1), 5000); });
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel]");
+    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel],[data-quick],[data-saved],[data-unsave]");
     if (!el) return;
     if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
-    else if (el.dataset.add) { state.f[el.dataset.add] = new Set([...state.f[el.dataset.add], el.dataset.v]); closeDoc(); setView("search"); search(); }
+    else if (el.dataset.quick !== undefined) { const v = el.dataset.quick; state.f.src = new Set(v ? [v] : []); search().then(() => { if (document.activeElement === document.body) $$("#quick button").find(b => b.dataset.quick === v)?.focus({preventScroll: true}); }); }
+    else if (el.dataset.saved) { const s = savedList()[+el.dataset.saved]; if (s) location.hash = s.h; }
+    else if (el.dataset.unsave) { const l = savedList(); l.splice(+el.dataset.unsave, 1); store(l); renderSaved(); }
+    else if (el.dataset.add) { state.f[el.dataset.add] = new Set([...state.f[el.dataset.add], el.dataset.v]); closeDoc(); setView("search", false); search(); }
     else if (el.dataset.rm) { if (el.dataset.rm === "years") { state.y1 = state.y2 = null; $("#y-from").value = $("#y-to").value = ""; } else state.f[el.dataset.rm].delete(el.dataset.v); search(); }
-    else if (el.dataset.q !== undefined && el.dataset.q !== "") { $("#q").value = el.dataset.q; closeDoc(); setView("search"); search(); }
-    else if (el.dataset.topic !== undefined && el.dataset.topic !== "") { state.f.topic = new Set([el.dataset.topic]); setView("search"); search(); }
+    else if (el.dataset.q !== undefined && el.dataset.q !== "") { $("#q").value = el.dataset.q; closeDoc(); setView("search", false); search(); }
+    else if (el.dataset.topic !== undefined && el.dataset.topic !== "") { state.f.topic = new Set([el.dataset.topic]); setView("search", false); search(); }
     else if (el.dataset.copy) { copy(location.origin + location.pathname + "#doc=" + encodeURIComponent(el.dataset.copy), "הקישור הועתק"); }
     else if (el.dataset.cite) { copy(citation(byId.get(el.dataset.cite)), "הציטוט הועתק"); }
     else if (el.dataset.view) { e.preventDefault(); closeDoc(); setView(el.dataset.view); }
@@ -672,18 +729,20 @@ function bind() {
     else if (el.dataset.loadmodel) { el.disabled = true; ensureModel().then(() => search({keepPage: true, fromHistory: true})); }
     else if (el.dataset.srcf) { state.f.src = state.f.src.has(el.dataset.srcf) && state.f.src.size === 1 ? new Set() : new Set([el.dataset.srcf]); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"}); }
   });
-  $("#doc-close").onclick = closeDoc;
+  $("#doc-close").onclick = () => $("#doc").close();
+  $("#save-search").onclick = toggleSaved;
+  $(".skip").addEventListener("click", e => { e.preventDefault(); $("#main").focus(); $("#main").scrollIntoView(); });
   let ft; $("#find-in").addEventListener("input", e => { clearTimeout(ft); ft = setTimeout(() => findInDoc(e.target.value.trim()), 200); });
   $("#find-in").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (docCur.marks.length) { docCur.i = (docCur.i + (e.shiftKey ? -1 : 1) + docCur.marks.length) % docCur.marks.length; showFind(); } } });
   $("#find-next").onclick = () => { if (docCur.marks.length) { docCur.i = (docCur.i + 1) % docCur.marks.length; showFind(); } };
   $("#find-prev").onclick = () => { if (docCur.marks.length) { docCur.i = (docCur.i - 1 + docCur.marks.length) % docCur.marks.length; showFind(); } };
-  $("#doc").addEventListener("close", () => writeHash());
-  $("#doc").addEventListener("click", e => { if (e.target.id === "doc") closeDoc(); });
+  $("#doc").addEventListener("close", () => { if (byCode) { byCode = false; return; } dropFrame(); leaveDoc(); });
+  $("#doc").addEventListener("click", e => { if (e.target.id === "doc") $("#doc").close(); });
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); setView("search"); $("#q").focus(); }
     if (e.key === "Escape" && !$("#drawer").hidden) $("#drawer").hidden = true;
   });
-  window.addEventListener("hashchange", () => { const {view, doc} = readHash(); search(); setView(view, false); if (doc && byId.has(MOVED[doc] || doc)) openDoc(doc, false); else closeDoc(); });
+  addEventListener("popstate", follow); addEventListener("hashchange", follow);
   addEventListener("resize", () => { if (state.view === "insights" && state.persp !== "map") drawPerspective(); });
 }
 function exportCsv() {
@@ -709,7 +768,7 @@ async function data(f) {
 async function boot() {
   let SITE;
   try { [D, TOPICS, STATS, MOVED, SITE] = await Promise.all([data("decisions"), data("topics"), data("stats"), data("moved").catch(() => ({})), data("site").catch(() => ({}))]); }
-  catch (e) { console.warn("the data did not load", e); $("#notice").innerHTML = `<div class="notice" role="alert">המאגר לא נטען, כנראה בגלל תקלה זמנית ברשת. <a href="${esc(location.href)}" onclick="location.reload(); return false">טעינה מחדש</a></div>`; return; }
+  catch (e) { console.warn("the data did not load", e); $("#notice").innerHTML = `<div class="notice" role="alert">המאגר לא נטען, כנראה בגלל תקלה זמנית ברשת. <a href="${esc(location.href)}">טעינה מחדש</a></div>`; $("#notice a").onclick = e => { e.preventDefault(); location.reload(); }; return; }
   if (SITE.examples?.length) EXAMPLES = SITE.examples;
   D.forEach((d, i) => { byId.set(d.id, d); idx.set(d.id, i); (d.aliases || []).forEach(a => byId.set(a, d)); });
   ENG = new Engine(D);
@@ -722,7 +781,8 @@ async function boot() {
   $("#qform").removeEventListener("submit", early); $("#q").removeEventListener("keydown", earlyKey);
   if (typed && !$("#q").value) { $("#q").value = typed; if (asked) $("#qform").requestSubmit(); }
   setView(view, false);
-  if (doc) openDoc(doc, false);
+  if (doc) { openDoc(doc, false); writeHash(); }
+  booted = true;
   // full texts are fetched on the first sign that someone is about to use them (see ensureTexts)
   ["pointerdown", "keydown", "focusin"].forEach(ev => addEventListener(ev, () => ensureTexts(), {once: true, passive: true, capture: true}));
   $("#qform").addEventListener("pointerenter", () => ensureTexts(), {once: true});

@@ -80,3 +80,16 @@ test("decisions that end with a remark are labelled so, also when the word מו�
   const s = JSON.parse(fs.readFileSync(new URL("../docs/data/stats.json", import.meta.url)));
   for (const [o, n] of s.by_outcome) if (n > 20) assert.equal(D.filter(d => d.outcome === o).length, n, o);      // the figures and the list agree
 });
+test("the 43 outcomes corrected after all the justified decisions were read", () => {
+  const read = {"לא מוצדקת": ["335-23", "329-23", "439-24-000", "63115", "516-26-000", "auth-516-26"], "מוצתה בהערה": ["4-22", "278-16", "680-21", "235-21"], "המלצה מערכתית / אחר": ["11-318"], "מוצדקת בחלקה": ["5219", "1148-26", "296-26-000", "693-22", "414-20"], "מוצדקת": ["779-21", "356-14", "724-21", "12618", "18-23", "428-14", "197-19", "590-20", "56218", "445-20", "decision-essence-26-26", "856-19", "13517", "186-20", "56715", "11219", "442-23", "116-22", "260-14", "923-25-000", "82517", "196-16", "385-19", "30517", "657-16", "625-15", "56216"]};
+  for (const [o, ids] of Object.entries(read)) for (const id of ids) assert.equal(D.find(d => d.id === id).outcome, o, id);
+});
+test("an event from the time in office brings the documents that speak of it", async () => {
+  const at = D.findIndex(d => d.id === "rep-2007-007"), g = async q => (await smartSearch(ENG, null, q, OPT)).guided.includes(at);
+  for (const q of ["סמכות הנציב לברר תלונה על שופט שפרש מכהונתו בגין אירוע שקרה במהלך הכהונה", "האם הנציבות מוסמכת לטפל בתלונה נגד שופט שפרש ביחס לאירוע שהיה בתקופת כהונתו", "תלונה על שופט שפרש, על מה שעשה כשכיהן"]) assert.ok(await g(q), q);
+  for (const q of ["מה סמכות הנציבות לברר תלונה על שופט שפרש", "תלונה על שופט במהלך הכהונה", "התנהגות שופט בתקופת כהונתו"]) assert.ok(!await g(q), q);
+});
+test("no two animations share a name: the later one silently replaces the first", () => {
+  const css = fs.readFileSync(new URL("../docs/style.css", import.meta.url), "utf8"), names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);
+  assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), []);
+});

@@ -171,7 +171,7 @@ img{max-width:100%}
 .active button{border:0;background:var(--paper-2);border-radius:999px;padding:4px 12px;font-size:.84rem;color:var(--ink)}
 .notice{background:color-mix(in srgb,var(--amber) 16%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);border-radius:14px;padding:10px 14px;font-size:.92rem;margin-bottom:10px}
 .list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);transition:transform .25s var(--ease),box-shadow .25s,border-color .25s;opacity:0;animation:rise .55s var(--ease) forwards}
+.item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);transition:transform .25s var(--ease),box-shadow .25s,border-color .25s;animation:rise .55s var(--ease) both}
 .item:hover{transform:translateY(-3px);box-shadow:var(--sh-lg);border-color:color-mix(in srgb,var(--copper) 45%,var(--line))}
 .item h3{margin:4px 0 6px;font-size:1.1rem;line-height:1.45;font-weight:700}
 .item h3 a{color:var(--ink);text-decoration:none}
@@ -441,7 +441,7 @@ mark.cur{background:#b0411f;color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,va
 @media (max-width:760px){.sources{grid-template-columns:repeat(2,1fr)}}
 .srcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 10px 12px;border-radius:18px;
   border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#eef0f6;backdrop-filter:blur(6px);overflow:hidden;
-  opacity:0;animation:rise .7s var(--ease) forwards;transition:transform .3s var(--ease),background .3s,border-color .3s}
+  animation:rise .7s var(--ease) both;transition:transform .3s var(--ease),background .3s,border-color .3s}
 .srcard::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c,#fff)}
 .srcard:hover{transform:translateY(-4px);background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)}
 .srcard i{font-style:normal;font-size:1.3rem}
@@ -467,9 +467,9 @@ dialog.guide{width:min(920px,96vw)}
 .eyebrow-dark{font-size:.78rem;letter-spacing:.06em;color:var(--copper);font-weight:700}
 .guide-body{overflow:auto;padding:8px 24px 26px;line-height:1.7}
 .guide-body h3{font-family:var(--display);font-size:1.15rem;margin:18px 0 6px}
-.guide-body section{animation:rise .5s var(--ease) both}
+.guide-body section{animation:rise-low .5s var(--ease) both}
 .guide-body section:nth-child(2){animation-delay:.06s}.guide-body section:nth-child(3){animation-delay:.12s}.guide-body section:nth-child(4){animation-delay:.18s}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes rise-low{from{opacity:0;transform:translateY(10px)}}
 .g-modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
 .g-card{border:1px solid var(--line);border-radius:18px;padding:4px 18px 12px;background:linear-gradient(160deg,var(--paper-2),var(--card))}
 .g-card:first-child{border-color:color-mix(in srgb,var(--blue) 35%,var(--line))}
@@ -533,8 +533,8 @@ dialog.guide{width:min(920px,96vw)}
 .o-bar{cursor:pointer;outline:none}
 .o-bar:hover .o-mark,.o-bar:focus-visible .o-mark{filter:brightness(1.12)}
 .o-bar.on .o-mark{stroke:var(--ink);stroke-width:1.5}
-.o-mark{transform-box:fill-box;transform-origin:bottom;animation:grow .7s var(--ease) both}
-@keyframes grow{from{transform:scaleY(0)}}
+.o-mark{transform-box:fill-box;transform-origin:bottom;animation:grow-y .7s var(--ease) both}
+@keyframes grow-y{from{transform:scaleY(0)}}
 .o-foot{color:var(--muted);font-size:.8rem;margin:6px 0 0}
 .o-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;color:var(--ink-2);margin-bottom:4px}
 .o-legend i,.o-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}

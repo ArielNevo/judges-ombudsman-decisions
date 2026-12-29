@@ -168,6 +168,22 @@ const place = async () => {
   await p.evaluate(() => { const a = document.querySelectorAll("#list h3 a")[2]; a.focus(); window.__old = a; window.__id = a.dataset.open; document.querySelector("#opt-sort").dispatchEvent(new Event("change")); }); await p.waitForTimeout(800);
   say(await p.evaluate(() => !window.__old.isConnected) && await at() === await p.evaluate(() => window.__id) && !errs.length, "keyboard: the list was drawn again, and the focus stays on the same result"); await c.close();
 };
+// every other scene asks for less motion. This one does not: whatever has text must be visible once it has been scrolled into view
+const moving = async (w, h) => {
+  const c = await b.newContext({viewport: {width: w, height: h}, reducedMotion: "no-preference", locale: "he-IL", bypassCSP: true});
+  const hidden = p => p.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * .7) { scrollTo({top: y, behavior: "instant"}); await new Promise(ok => setTimeout(ok, 120)); } await new Promise(ok => setTimeout(ok, 1600));
+    return [...document.querySelectorAll("main *")].filter(x => x.checkVisibility() && getComputedStyle(x).opacity < .05 && x.innerText?.trim() && !x.closest("[aria-hidden=true]")).map(x => `${x.tagName}.${x.className}: ${x.innerText.slice(0, 30)}`);
+  });
+  const p = await c.newPage(); await p.goto(url); await ask(p, "סמכות הנציב לברר תלונה על שופט שפרש מכהונתו בגין אירוע שקרה במהלך הכהונה"); await p.click(".tolist"); await p.waitForTimeout(2500);
+  const seen = () => p.evaluate(() => { const li = [...document.querySelectorAll("#list li.item")]; return [li.length, li.filter(x => getComputedStyle(x).opacity > .95).length, li.filter(x => { const r = x.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }).length]; });
+  let s = await seen(); say(s[0] === 20 && s[1] === 20 && s[2] > 0, `${w} moving: the button shows the full list, ${s[1]} of ${s[0]} results visible`);
+  const all = +(await p.textContent(".tolist")).match(/\d+/)[0]; while (await p.isVisible("#more")) { await p.click("#more"); await p.waitForTimeout(150); } await p.waitForTimeout(1500); s = await seen(); say(s[0] === all && s[1] === all, `${w} moving: "more" reaches all ${all}, ${s[1]} visible`);
+  await p.close();
+  await Promise.all(["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=topics", "#view=answers", "#view=research", "#view=commission", "#view=about", "#view=quality"].map(async v => {
+    const p = await c.newPage(); await p.goto(url + v); await p.waitForTimeout(2500); const x = await hidden(p); say(!x.length, `${w} moving ${v.slice(0, 18) || "home"}: nothing stays hidden ${x.length} ${x.slice(0, 3).join(" | ")}`); await p.close(); }));
+  await c.close();
+};
 const views = async (w, h, dark) => {
   const c = await b.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce", locale: "he-IL", bypassCSP: true});
   const todo = ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=insights&p=issues", "#view=insights&p=time", "#view=insights&p=heat", "#view=insights&p=flow", "#view=answers", "#view=answers&a=b-1", "!checkup", "#view=research", "#view=research&r=" + encodeURIComponent("tool=compare&ids=701-26,824-26,op-1-26"), "#view=research&r=" + encodeURIComponent("tool=table&cols=date,title,laws,summary,gov"), "accessibility.html", "!guide", "!drawer", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20", "#q=" + encodeURIComponent("טלפון") + "&mode=exact&doc=622-20"];
@@ -180,5 +196,5 @@ const views = async (w, h, dark) => {
 };
 const keepWorkers = p => p.addInitScript(() => { const W = window.Worker; window.__w = []; window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } }; });
 await Promise.all(axe ? [views(1280, 860, false), views(375, 800, false), views(1280, 860, true)]
-  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), place(), typed(1280, 900), typed(375, 740), answers(1280, 900), answers(375, 740), research(1280, 900), research(375, 740)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
+  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), place(), typed(1280, 900), typed(375, 740), answers(1280, 900), answers(375, 740), research(1280, 900), research(375, 740), moving(1366, 768), moving(375, 812)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
 await b.close(); console.log(bad ? `${bad} problems` : "all passed"); process.exit(bad ? 1 : 0);

@@ -65,10 +65,6 @@
   <data key="d0">court</data>
   <data key="d1">מחוזי</data>
 </node>
-<node id="outcome:מוצדקת">
-  <data key="d0">outcome</data>
-  <data key="d1">מוצדקת</data>
-</node>
 <node id="issue:התבטאויות ויחס לבעלי דין">
   <data key="d0">issue</data>
   <data key="d1">התבטאויות ויחס לבעלי דין</data>
@@ -90,6 +86,10 @@
   <data key="d1">על מתן החלטה, שניתנה בעיצומו של ראש השנה, להשלמת דיווח על קיומו של דיון מקדמי ועל אי מתן שהות על מנת לקיים את ההחלטה</data>
   <data key="d2">2026-12-01</data>
   <data key="d3">2026</data>
+</node>
+<node id="outcome:מוצדקת">
+  <data key="d0">outcome</data>
+  <data key="d1">מוצדקת</data>
 </node>
 <node id="issue:יחס לעורכי דין וייצוג">
   <data key="d0">issue</data>
@@ -12723,6 +12723,9 @@
 <edge source="commissioner:אשר קולה" target="doc:op-01-25">
   <data key="d4">decided_by</data>
 </edge>
+<edge source="outcome:מוצדקת בחלקה" target="doc:1148-26">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:877-26-000">
   <data key="d4">outcome</data>
 </edge>
@@ -12732,13 +12735,13 @@
 <edge source="outcome:מוצדקת בחלקה" target="doc:553-26-000">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:מוצדקת בחלקה" target="doc:296-26-000">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:752-62">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:100-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:decision-essence-26-26">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:356-25-1">
@@ -12759,9 +12762,6 @@
 <edge source="outcome:מוצדקת בחלקה" target="doc:64-25-000">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:923-25-000">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:28-25-000">
   <data key="d4">outcome</data>
 </edge>
@@ -12771,73 +12771,28 @@
 <edge source="outcome:מוצדקת בחלקה" target="doc:125-24">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:329-23">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:569-23">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:442-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:18-23">
+<edge source="outcome:מוצדקת בחלקה" target="doc:693-22">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:405-22">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:116-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:779-21">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:645-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:724-21">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:188-21">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:590-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:445-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:186-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:428-14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:260-14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:625-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:56715">
+<edge source="outcome:מוצדקת בחלקה" target="doc:414-20">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:59915">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:70615">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:657-16">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:56216">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:63115">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:196-16">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:58216">
@@ -12849,46 +12804,19 @@
 <edge source="outcome:מוצדקת בחלקה" target="doc:79316">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:13517">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:30517">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:17317">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:25917">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:56218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:82517">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:12618">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:45217">
   <data key="d4">outcome</data>
 </edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:11219">
+<edge source="outcome:מוצדקת בחלקה" target="doc:5219">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצדקת בחלקה" target="doc:30719">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:356-14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:197-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:385-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת בחלקה" target="doc:856-19">
   <data key="d4">outcome</data>
 </edge>
 <edge source="issue:עיכוב במתן פסק דין או החלטה" target="doc:1148-26">
@@ -15000,9 +14928,6 @@
 <edge source="doc:1148-26" target="court:מחוזי">
   <data key="d4">court</data>
 </edge>
-<edge source="doc:1148-26" target="outcome:מוצדקת">
-  <data key="d4">outcome</data>
-</edge>
 <edge source="doc:1148-26" target="issue:התבטאויות ויחס לבעלי דין">
   <data key="d4">raises_issue</data>
 </edge>
@@ -15479,753 +15404,6 @@
 </edge>
 <edge source="court:מחוזי" target="doc:auth-db-206-26">
   <data key="d4">court</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:144-26-1">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:1096-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:894-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:647-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:930-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:898-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:832-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:430-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:643-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:659-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:296-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:477-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:253-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:516-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:63-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:136-26-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:1043-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:939-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:182-06-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:473-25">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:368-25">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:159-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:11-02-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:656-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:265-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:432-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:374-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:366-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:664-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:241-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:439-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:350-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:447-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:723-24-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:171-25-000">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:891-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:80-24">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:864-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:363-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:299-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:798-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:10-23-1">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:819-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:611-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:335-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:475-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:22-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:89-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:271-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:387-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:35-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:97-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:65-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:44-23">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:861-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:452-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:490-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:693-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:499-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:870-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:157-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:376-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:434-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:187-22-1">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:4-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:102-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:416-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:55-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:1-21-1">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:663-21-1">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:680-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:464-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:235-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:141-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:22-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:331-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:386-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:909-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:38-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:3-21">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:944-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:514-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:675-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:622-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:414-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:2-305-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:338-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:953-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:197-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:222-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:224-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:22920">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:20320">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:44914">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:46414">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:58214">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:520-14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:58914">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:75214">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:71714">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:74-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:18415">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:3515">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:15415">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:76-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:21915">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:30215">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:26815">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:25315">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:329_14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:187-14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:864-13">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:441-542-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:329-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:335-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:525-14">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:407-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:237-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:278-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:549-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:207-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:582-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:671-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:579-15">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:61166">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:20516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:39516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:77915">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:18316">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:51715">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:96-166">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:76815">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:78215">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:74415">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:916">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:50315">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:441616">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:59015">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:68315">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:12516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:19416">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:27616">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:10516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:83-16">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:17616">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:14616">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:31016">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:56616">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:57516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:64516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:62516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:57916">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:60416">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:72516">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:86416">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:10017">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:79716">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:417-2">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:9617">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:77816">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:1617-2">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:193-17">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:25817">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:1917-2">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:152-17">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:278-16">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:24617">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:20117">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:19817">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:45218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:29618">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:45118">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:35818">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:49318">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:30117">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:34717">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:38917">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:46217">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:68217">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:45318">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:61917">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:74617">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:69717">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:80117">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:79917">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:74917">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:82917">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:11-318">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:26218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:405818">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:31218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:20-18">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:24-18">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:55-18">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:39118">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:19218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:31618">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:36018">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:23918">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:41318">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:44618">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:46418">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:44718">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:52118">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:55618">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:34818">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:62218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:69718">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:80118">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:80318">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:84018">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:5819">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:77218">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:16-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:82-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:12419">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:21019">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:5219">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:38219">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:66419">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:82-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:90-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:116-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:259-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:113-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:251-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:303-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:554-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:532-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:564-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:609-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:655-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:661-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:376-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:862-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:642-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:787-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:813-19">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:20-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:12-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:34-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:25-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:95-20">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:auth-authorized-decisions-643-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:auth-516-26">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:auth-db-20-05-2026">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:auth-db-310-25">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:auth-db-134-22">
-  <data key="d4">outcome</data>
-</edge>
-<edge source="outcome:מוצדקת" target="doc:auth-db-118-18">
-  <data key="d4">outcome</data>
 </edge>
 <edge source="issue:התבטאויות ויחס לבעלי דין" target="doc:1193-26">
   <data key="d4">raises_issue</data>
@@ -17952,6 +17130,9 @@
 <edge source="law:כללי האתיקה לשופטים" target="doc:book-ו">
   <data key="d4">cites</data>
 </edge>
+<edge source="doc:144-26-1" target="outcome:מוצדקת">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="doc:144-26-1" target="issue:יחס לעורכי דין וייצוג">
   <data key="d4">raises_issue</data>
 </edge>
@@ -17993,6 +17174,792 @@
 <edge source="doc:144-26-1" target="doc:869-19">
   <data key="d4">similar_to</data>
   <data key="d5">0.9452</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:1096-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:894-26-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:647-26-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:930-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:898-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:832-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:430-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:643-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:659-26-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:477-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:253-26-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:63-26-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:136-26-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:decision-essence-26-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:1043-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:939-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:182-06-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:473-25">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:368-25">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:159-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:11-02-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:656-24-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:923-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:265-24-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:432-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:374-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:366-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:664-24-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:241-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:350-24-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:447-24-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:723-24-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:171-25-000">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:891-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:80-24">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:864-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:363-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:299-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:798-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:10-23-1">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:819-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:611-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:442-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:475-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:22-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:89-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:271-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:387-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:35-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:97-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:18-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:65-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:44-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:861-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:452-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:490-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:499-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:870-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:157-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:376-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:434-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:187-22-1">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:116-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:102-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:779-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:416-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:55-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:1-21-1">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:663-21-1">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:724-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:464-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:141-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:22-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:331-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:386-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:909-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:38-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:3-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:944-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:514-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:675-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:622-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:590-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:445-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:2-305-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:338-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:953-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:197-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:186-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:428-14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:222-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:224-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:22920">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:20320">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:44914">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:46414">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:58214">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:520-14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:58914">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:75214">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:71714">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:74-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:18415">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:3515">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:15415">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:76-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:21915">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:30215">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:26815">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:25315">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:329_14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:187-14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:260-14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:864-13">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:441-542-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:329-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:335-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:525-14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:407-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:237-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:278-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:549-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:207-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:582-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:671-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:625-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:579-15">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:61166">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:56715">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:20516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:39516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:77915">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:18316">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:51715">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:96-166">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:76815">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:78215">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:74415">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:916">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:657-16">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:50315">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:441616">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:59015">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:68315">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:12516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:56216">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:19416">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:27616">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:10516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:196-16">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:83-16">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:17616">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:14616">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:31016">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:56616">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:57516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:64516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:62516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:57916">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:60416">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:72516">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:86416">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:10017">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:79716">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:417-2">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:9617">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:77816">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:1617-2">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:193-17">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:25817">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:1917-2">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:13517">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:152-17">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:24617">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:30517">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:20117">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:19817">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:45218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:29618">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:45118">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:35818">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:49318">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:30117">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:34717">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:38917">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:46217">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:68217">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:56218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:45318">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:61917">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:82517">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:74617">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:69717">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:80117">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:79917">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:12618">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:74917">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:82917">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:26218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:405818">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:31218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:20-18">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:24-18">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:55-18">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:39118">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:19218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:31618">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:36018">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:23918">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:41318">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:44618">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:46418">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:44718">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:52118">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:55618">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:34818">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:62218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:69718">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:80118">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:80318">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:84018">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:5819">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:11219">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:77218">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:16-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:82-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:12419">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:21019">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:38219">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:66419">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:82-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:90-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:356-14">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:116-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:259-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:113-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:251-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:197-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:303-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:554-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:385-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:532-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:564-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:609-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:655-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:661-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:376-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:862-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:642-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:787-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:813-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:856-19">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:20-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:12-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:34-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:25-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:95-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:auth-authorized-decisions-643-26">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:auth-db-20-05-2026">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:auth-db-310-25">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:auth-db-134-22">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצדקת" target="doc:auth-db-118-18">
+  <data key="d4">outcome</data>
 </edge>
 <edge source="issue:יחס לעורכי דין וייצוג" target="doc:1066-26-000">
   <data key="d4">raises_issue</data>
@@ -19517,6 +19484,9 @@
 <edge source="outcome:מוצתה בהערה" target="doc:301-22">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:מוצתה בהערה" target="doc:4-22">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:מוצתה בהערה" target="doc:82-22">
   <data key="d4">outcome</data>
 </edge>
@@ -19530,6 +19500,12 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:99-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:680-21">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:235-21">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:926-20">
@@ -19629,6 +19605,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:74216">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:מוצתה בהערה" target="doc:278-16">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:מוצתה בהערה" target="doc:84016">
@@ -22493,6 +22472,9 @@
 <edge source="outcome:לא מוצדקת" target="doc:549-26">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:לא מוצדקת" target="doc:516-26-000">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:לא מוצדקת" target="doc:500-26-000">
   <data key="d4">outcome</data>
 </edge>
@@ -22592,6 +22574,9 @@
 <edge source="outcome:לא מוצדקת" target="doc:614-25-000">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:לא מוצדקת" target="doc:439-24-000">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:לא מוצדקת" target="doc:489-24-000">
   <data key="d4">outcome</data>
 </edge>
@@ -22604,6 +22589,9 @@
 <edge source="outcome:לא מוצדקת" target="doc:81-24">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:לא מוצדקת" target="doc:329-23">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:לא מוצדקת" target="doc:798-23">
   <data key="d4">outcome</data>
 </edge>
@@ -22611,6 +22599,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:לא מוצדקת" target="doc:294-23">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:לא מוצדקת" target="doc:335-23">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:לא מוצדקת" target="doc:301-23">
@@ -22676,6 +22667,9 @@
 <edge source="outcome:לא מוצדקת" target="doc:71-16">
   <data key="d4">outcome</data>
 </edge>
+<edge source="outcome:לא מוצדקת" target="doc:63115">
+  <data key="d4">outcome</data>
+</edge>
 <edge source="outcome:לא מוצדקת" target="doc:16616">
   <data key="d4">outcome</data>
 </edge>
@@ -22719,6 +22713,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:לא מוצדקת" target="doc:188-20">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:לא מוצדקת" target="doc:auth-516-26">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:לא מוצדקת" target="doc:auth-db-65-25-2">
@@ -23659,6 +23656,9 @@
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:המלצה מערכתית / אחר" target="doc:611117">
+  <data key="d4">outcome</data>
+</edge>
+<edge source="outcome:המלצה מערכתית / אחר" target="doc:11-318">
   <data key="d4">outcome</data>
 </edge>
 <edge source="outcome:המלצה מערכתית / אחר" target="doc:17219">

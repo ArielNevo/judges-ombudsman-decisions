@@ -43,6 +43,16 @@ const race = async () => {
   await p.evaluate(qs => { const t = document.querySelector("#q"), f = document.querySelector("#qform"); for (const x of qs) { t.value = x; f.requestSubmit(); } }, [QS[0], QS[1], QS[3]]);
   await p.waitForTimeout(3500); say(await p.evaluate(x => document.querySelector(".bubble-user").textContent.trim() === x, QS[3]) && await p.evaluate(() => /סלול|טלפון/.test(document.querySelector("#list").textContent)), "three quick questions: the last one is answered"); await c.close();
 };
+const slow = async () => {              // Enter is pressed before the data is in
+  const {c, p, errs} = await open(1280, 900, false, p => p.route("**/data/decisions.json*", async r => { await new Promise(ok => setTimeout(ok, 2500)); await r.continue(); }));
+  await p.fill("#q", QS[1]); await p.press("#q", "Enter"); await p.waitForTimeout(100); say(/נטען/.test(await p.textContent("#notice")), "early question: the page says it is loading");
+  await p.waitForFunction(() => document.querySelectorAll(".extract p").length > 0, null, {timeout: 60000}).catch(() => {});
+  say(await p.evaluate(x => document.querySelector(".bubble-user")?.textContent.trim() === x, QS[1]) && !errs.length, "early question: answered when the data is in " + errs.join("|")); await c.close();
+  let n = 0; const d = await open(1280, 900, false, p => p.route("**/data/decisions.json*", r => n++ < 1 ? r.fulfill({status: 503}) : r.continue()));
+  await d.p.waitForFunction(() => document.querySelectorAll("#list li").length > 3, null, {timeout: 20000}).catch(() => {}); say(n === 2 && await d.p.evaluate(() => document.querySelectorAll("#list li").length > 3), "data refused once: a second try succeeds"); await d.c.close();
+  const f = await open(1280, 900, false, p => p.route("**/data/decisions.json*", r => r.abort())); await f.p.waitForSelector("#notice [role=alert]", {timeout: 15000}).catch(() => {});
+  say(/לא נטען/.test(await f.p.textContent("#notice")), "data never comes: the page says so"); await f.c.close();
+};
 const views = async (w, h, dark) => {
   const c = await b.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce", locale: "he-IL", bypassCSP: true});
   for (const v of ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20"]) {
@@ -54,5 +64,5 @@ const views = async (w, h, dark) => {
 };
 const keepWorkers = p => p.addInitScript(() => { const W = window.Worker; window.__w = []; window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } }; });
 await Promise.all(axe ? [views(1280, 860, false), views(375, 800, false), views(1280, 860, true)]
-  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race()]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
+  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow()]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
 await b.close(); console.log(bad ? `${bad} problems` : "all passed"); process.exit(bad ? 1 : 0);

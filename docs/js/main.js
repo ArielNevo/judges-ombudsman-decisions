@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=14";
-import {Semantic, sentences} from "./semantic.js?v=14";
-import {smartSearch, passage} from "./rank.js?v=14";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=14";
-import {renderOfficial} from "./official.js?v=14";
-const REL = "v=14";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=15";
+import {Semantic, sentences} from "./semantic.js?v=15";
+import {smartSearch, passage} from "./rank.js?v=15";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=15";
+import {renderOfficial} from "./official.js?v=15";
+const REL = "v=15";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -460,7 +460,7 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. חיפוש שנשלח לפני שהעמוד סיים להיטען אינו הולך לאיבוד. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
       <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
 }
@@ -694,10 +694,22 @@ function exportCsv() {
 }
 
 /* ================= boot ================= */
+/* Someone who types and presses Enter before the data is in must not lose the question: it waits, and is asked when the site is ready. */
+let asked = false;
+const early = e => { e.preventDefault(); asked = true; $("#notice").innerHTML = `<div class="notice">המאגר נטען. החיפוש יתחיל מיד.</div>`; };
+const earlyKey = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) early(e); };
+$("#qform").addEventListener("submit", early); $("#q").addEventListener("keydown", earlyKey);
+/** a data file, with three tries: the host sometimes answers with an error for a moment */
+async function data(f) {
+  for (let n = 0; ; n++) try {
+    const r = await fetch(`data/${f}.json?${REL}`); if (!r.ok) throw new Error(f + " " + r.status); return await r.json();
+  } catch (e) { if (n === 2) throw e; await new Promise(ok => setTimeout(ok, 1000 * (n + 1))); }
+}
+
 async function boot() {
-  [D, TOPICS, STATS] = await Promise.all(["decisions", "topics", "stats"].map(f => fetch(`data/${f}.json?${REL}`).then(r => r.json())));
-  MOVED = await fetch("data/moved.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  const SITE = await fetch("data/site.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  let SITE;
+  try { [D, TOPICS, STATS, MOVED, SITE] = await Promise.all([data("decisions"), data("topics"), data("stats"), data("moved").catch(() => ({})), data("site").catch(() => ({}))]); }
+  catch (e) { console.warn("the data did not load", e); $("#notice").innerHTML = `<div class="notice" role="alert">המאגר לא נטען, כנראה בגלל תקלה זמנית ברשת. <a href="${esc(location.href)}" onclick="location.reload(); return false">טעינה מחדש</a></div>`; return; }
   if (SITE.examples?.length) EXAMPLES = SITE.examples;
   D.forEach((d, i) => { byId.set(d.id, d); idx.set(d.id, i); (d.aliases || []).forEach(a => byId.set(a, d)); });
   ENG = new Engine(D);
@@ -705,8 +717,10 @@ async function boot() {
   const o = `<option value="">—</option>` + ys.map(y => `<option>${y}</option>`).join("");
   $("#y-from").innerHTML = o; $("#y-to").innerHTML = o;
   renderTopics(); renderTerms(); counters(); heroNet(); typewriter(); bind(); dyk(0); video(); observeReveal();
-  const {view, doc} = readHash();
+  const typed = $("#q").value, {view, doc} = readHash();
   await search({fromHistory: true});
+  $("#qform").removeEventListener("submit", early); $("#q").removeEventListener("keydown", earlyKey);
+  if (typed && !$("#q").value) { $("#q").value = typed; if (asked) $("#qform").requestSubmit(); }
   setView(view, false);
   if (doc) openDoc(doc, false);
   // full texts are fetched on the first sign that someone is about to use them (see ensureTexts)

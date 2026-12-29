@@ -13,6 +13,8 @@ import sys
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import report_ids
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import pdftext  # noqa: E402
@@ -145,6 +147,7 @@ def main():
                 "commissioner": "", "commissioner_source": None, "case_no": f"דוח {period}", "case_no_source": "report",
             })
         print(f, n, "pages, body font", round(body, 1), "->", len(secs), "sections")
+    rows = report_ids.assign(rows)
     with open(os.path.join(ROOT, "data", "reports_sections.jsonl"), "w", encoding="utf-8") as fh:
         for r in rows:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")

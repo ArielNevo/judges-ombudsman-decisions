@@ -18,3 +18,6 @@ skill-package/
 
 # cloned narration clips (kept locally; the mixed audio is in docs/media/search-guide.mp4)
 video/narration/search/*.wav
+
+# compliance working files (library inventory, licence review): never commit, the repo is public
+compliance/

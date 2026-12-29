@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=19";
-import {Semantic, sentences} from "./semantic.js?v=19";
-import {smartSearch, passage} from "./rank.js?v=19";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=19";
-import {renderOfficial} from "./official.js?v=19";
-const REL = "v=19";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=20";
+import {Semantic, sentences} from "./semantic.js?v=20";
+import {smartSearch, passage} from "./rank.js?v=20";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=20";
+import {renderOfficial} from "./official.js?v=20";
+const REL = "v=20";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -249,7 +249,14 @@ function formsLine() {
   return `<div class="forms-line" role="note"><span class="fl-ic" aria-hidden="true">אב</span><div>${rows.join("")}${syn}<div class="muted small">${morphOn ? "חיפוש מורפולוגי: תחיליות, נטיות ונגזרות. לחיצה על צורה מחפשת אותה בלבד." : "החיפוש המורפולוגי כבוי: נמצאה רק הצורה שנכתבה."}</div></div></div>`;
 }
 
+/** the list may be drawn again while someone is on a result with the keyboard: the focus goes back to the same document */
+const focusResult = id => $$("#list h3 a").find(a => a.dataset.open === id)?.focus({preventScroll: true});
 function renderList() {
+  const held = document.activeElement?.closest("#list h3")?.querySelector("a")?.dataset.open;
+  drawList();
+  if (held) focusResult(held);
+}
+function drawList() {
   const {list} = last, re = hlRegex(last.hl);
   if (!list.length) { $("#list").innerHTML = `<li class="empty">אין תוצאות להצגה.</li>`; $("#more").hidden = true; return; }
   $("#list").innerHTML = list.slice(0, state.shown).map((d, i) => {
@@ -833,7 +840,7 @@ function bind() {
   $("#find-in").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (docCur.marks.length) { docCur.i = (docCur.i + (e.shiftKey ? -1 : 1) + docCur.marks.length) % docCur.marks.length; showFind(); } } });
   $("#find-next").onclick = () => { if (docCur.marks.length) { docCur.i = (docCur.i + 1) % docCur.marks.length; showFind(); } };
   $("#find-prev").onclick = () => { if (docCur.marks.length) { docCur.i = (docCur.i - 1 + docCur.marks.length) % docCur.marks.length; showFind(); } };
-  $("#doc").addEventListener("close", () => { if (byCode) { byCode = false; return; } dropFrame(); leaveDoc(); });
+  $("#doc").addEventListener("close", () => { const f = document.activeElement; if (docCur.doc && (!f || f === document.body || $("#doc").contains(f))) focusResult(docCur.doc.id); if (byCode) { byCode = false; return; } dropFrame(); leaveDoc(); });
   $("#doc").addEventListener("click", e => { if (e.target.id === "doc") $("#doc").close(); });
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); setView("search"); $("#q").focus(); }

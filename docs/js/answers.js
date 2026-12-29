@@ -1,6 +1,6 @@
 /* Prepared answers: written in advance, every sentence with a quote. Here they are only found and shown.
    They never take part in the ranking of the documents: the search does not know them. */
-import {Engine, tokenize} from "./engine.js?v=19";
+import {Engine, tokenize} from "./engine.js?v=20";
 
 const OPT = {prefix: true, suffix: true, derive: true, substring: false, fuzzy: false, syn: true, field: "all"};
 const SHOW = .4, SHOW_WORDS = .5;         // how close a question must be to be offered: with the model, and by words alone (tests/answers.mjs)

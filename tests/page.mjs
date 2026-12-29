@@ -8,6 +8,8 @@ const open = async (w, h, dark, before) => {
   const c = await b.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce", locale: "he-IL", bypassCSP: true, permissions: ["clipboard-read", "clipboard-write"]});
   const p = await c.newPage(), errs = [], out = new Set(); p.on("pageerror", e => errs.push(e.message));
   p.on("request", r => { const u = new URL(r.url()); if (/^http/.test(u.protocol) && u.host !== new URL(url).host) out.add(u.host); });
+  // the clipboard is one for the whole computer and the scenes run together, so each page gets its own
+  await p.addInitScript(() => { let t = ""; Object.defineProperty(navigator, "clipboard", {value: {writeText: async x => { t = x; }, readText: async () => t}}); });
   if (before) await before(p); await p.goto(url); return {c, p, errs, out};
 };
 const settled = p => p.waitForFunction(() => document.querySelector("#turn .answer") && !document.querySelector("#turn .typing") && !/נטען/.test(document.querySelector("#notice").textContent), null, {timeout: 90000});
@@ -154,6 +156,18 @@ const research = async (w, h) => {
   say(told && await d.p.$("#rs-law") && !d.errs.length, `${at} the file did not load: the page says so, and a second try works`); await d.c.close();
   say(!errs.length && !out.size, `${at} no script errors, no outside hosts ${errs.join("|")} ${[...out].join()}`); await c.close();
 };
+// the full texts arrive while someone is on a result with the keyboard: the list is drawn again, and the place in it is kept
+const place = async () => {
+  let go; const gate = new Promise(ok => { go = ok; }), {c, p, errs} = await open(1280, 900, false, x => x.route("**/data/texts*.json*", async r => { await gate; await r.continue(); }));
+  await p.waitForFunction(() => document.querySelectorAll("#list li").length > 3, null, {timeout: 30000}); await p.click(".modes [data-mode=exact]"); await p.fill("#q", "עיכוב"); await p.press("#q", "Enter"); await p.waitForFunction(() => document.querySelector("#turn .answer"), null, {timeout: 30000}); await p.waitForTimeout(500);
+  const id = await p.evaluate(() => { const a = document.querySelector("#list h3 a"); a.focus(); window.__old = a; return a.dataset.open; }); await p.keyboard.press("Enter"); await p.waitForTimeout(400); const opened = await p.evaluate(() => document.querySelector("#doc").open);
+  // the texts change the order, so the first result of before may leave the first page: "more" keeps it in the list
+  go(); await p.waitForFunction(() => !/נטען/.test(document.querySelector("#notice").textContent) && !window.__old.isConnected, null, {timeout: 60000}); await p.waitForTimeout(600); const still = await p.evaluate(i => [...document.querySelectorAll("#list h3 a")].some(a => a.dataset.open === i), id);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(600); const at = () => p.evaluate(() => document.activeElement.closest("#list h3")?.querySelector("a").dataset.open);
+  say(opened && still && await at() === id, `keyboard: the list was drawn again under an open document, and the focus returns to the same result (still listed: ${still})`);
+  await p.evaluate(() => { const a = document.querySelectorAll("#list h3 a")[2]; a.focus(); window.__old = a; window.__id = a.dataset.open; document.querySelector("#opt-sort").dispatchEvent(new Event("change")); }); await p.waitForTimeout(800);
+  say(await p.evaluate(() => !window.__old.isConnected) && await at() === await p.evaluate(() => window.__id) && !errs.length, "keyboard: the list was drawn again, and the focus stays on the same result"); await c.close();
+};
 const views = async (w, h, dark) => {
   const c = await b.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce", locale: "he-IL", bypassCSP: true});
   const todo = ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=insights&p=issues", "#view=insights&p=time", "#view=insights&p=heat", "#view=insights&p=flow", "#view=answers", "#view=answers&a=b-1", "!checkup", "#view=research", "#view=research&r=" + encodeURIComponent("tool=compare&ids=701-26,824-26,op-1-26"), "#view=research&r=" + encodeURIComponent("tool=table&cols=date,title,laws,summary,gov"), "accessibility.html", "!guide", "!drawer", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20", "#q=" + encodeURIComponent("טלפון") + "&mode=exact&doc=622-20"];
@@ -166,5 +180,5 @@ const views = async (w, h, dark) => {
 };
 const keepWorkers = p => p.addInitScript(() => { const W = window.Worker; window.__w = []; window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } }; });
 await Promise.all(axe ? [views(1280, 860, false), views(375, 800, false), views(1280, 860, true)]
-  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), typed(1280, 900), typed(375, 740), answers(1280, 900), answers(375, 740), research(1280, 900), research(375, 740)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
+  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), place(), typed(1280, 900), typed(375, 740), answers(1280, 900), answers(375, 740), research(1280, 900), research(375, 740)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
 await b.close(); console.log(bad ? `${bad} problems` : "all passed"); process.exit(bad ? 1 : 0);

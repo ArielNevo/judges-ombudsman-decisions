@@ -53,10 +53,40 @@ const slow = async () => {              // Enter is pressed before the data is i
   const f = await open(1280, 900, false, p => p.route("**/data/decisions.json*", r => r.abort())); await f.p.waitForSelector("#notice [role=alert]", {timeout: 15000}).catch(() => {});
   say(/לא נטען/.test(await f.p.textContent("#notice")), "data never comes: the page says so"); await f.c.close();
 };
+const typed = async (w, h) => {       // Back, saved searches, one kind of document, and the keyboard
+  const {c, p, errs} = await open(w, h), at = `${w}`, hash = () => p.evaluate(() => decodeURIComponent(location.hash)), isOpen = () => p.evaluate(() => document.querySelector("#doc").open), first = () => p.evaluate(() => document.querySelector("#list h3")?.textContent);
+  await p.goto(url + "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact"); await p.waitForTimeout(300); await p.reload(); await p.waitForFunction(() => /מסמכים/.test(document.querySelector(".tolist")?.textContent || ""), null, {timeout: 60000}); await p.waitForTimeout(1500);
+  const list = await first(), y = () => p.evaluate(() => Math.round(scrollY));
+  await p.evaluate(() => document.querySelectorAll("#list h3 a")[4].scrollIntoView({block: "center", behavior: "instant"})); await p.waitForTimeout(300); const y0 = await y();
+  await p.evaluate(() => document.querySelectorAll("#list h3 a")[4].click()); await p.waitForTimeout(500); say(await isOpen() && /doc=/.test(await hash()), `${at} a document has its own address`);
+  await p.goBack(); await p.waitForTimeout(700); say(!await isOpen() && !/doc=/.test(await hash()) && await first() === list && Math.abs(await y() - y0) < 40, `${at} Back closes the document and stays at the same place in the list`);
+  await p.goForward(); await p.waitForTimeout(700); say(await isOpen(), `${at} Forward opens it again`);
+  await p.evaluate(() => document.querySelector("#doc-similar a").click()); await p.waitForTimeout(500); const second = await hash();
+  await p.goBack(); await p.waitForTimeout(500); say(await isOpen() && await hash() !== second, `${at} Back from a similar document returns to the first one`);
+  await p.goForward(); await p.waitForTimeout(500); await p.click("#doc-close"); await p.waitForTimeout(700); say(!await isOpen() && !/doc=/.test(await hash()) && await first() === list, `${at} closing the second document returns to the list`);
+  await p.evaluate(() => document.querySelectorAll("#list h3 a")[1].click()); await p.waitForTimeout(400); await p.keyboard.press("Escape"); await p.waitForTimeout(600); say(!await isOpen() && !/doc=/.test(await hash()), `${at} Escape closes the document`);
+  await p.fill("#q", "מותב תלתא"); await p.press("#q", "Enter"); await p.waitForTimeout(1200); await p.goBack(); await p.waitForTimeout(1500); say(await p.inputValue("#q") === "הקלטת דיון" && await first() === list, `${at} Back returns to the question before`);
+  await p.click('#quick [data-quick="חוות דעת"]'); await p.waitForTimeout(900);
+  say(await p.evaluate(() => { const n = +document.querySelector('#quick [aria-pressed=true] .num').textContent, k = [...document.querySelectorAll("#list .src")]; return n > 0 && k.every(x => x.textContent === "חוות דעת") && document.querySelector(".tolist, .answer-head").textContent.length > 0 && Math.min(20, n) === k.length; }), `${at} one tap shows one kind of document, as many as its number says`);
+  await p.click("#save-search"); await p.waitForTimeout(200); const kept = await hash();
+  await p.click('#quick [data-quick=""]'); await p.waitForTimeout(900); await p.reload(); await p.waitForFunction(() => document.querySelectorAll("#list li").length > 3, null, {timeout: 30000}); await p.waitForTimeout(800);
+  say(await p.evaluate(() => document.querySelector("#saved .one")?.textContent.includes("הקלטת דיון · חוות דעת")), `${at} a saved search is there after a reload`);
+  await p.click("[data-saved]"); await p.waitForTimeout(1500); say(await hash() === kept && await p.evaluate(() => [...document.querySelectorAll("#list .src")].every(x => x.textContent === "חוות דעת")) && await p.getAttribute("#save-search", "aria-pressed") === "true", `${at} a saved search opens with its filter`);
+  await p.click("[data-unsave]"); await p.waitForTimeout(200); say(await p.evaluate(() => document.querySelector("#saved").hidden && localStorage.length <= 1), `${at} and can be removed`);
+  // keyboard only
+  await p.goto("about:blank"); await p.goto(url); await p.waitForFunction(() => document.querySelectorAll("#list li").length > 3, null, {timeout: 30000}); await p.keyboard.press("Tab"); await p.keyboard.press("Enter");
+  say(await p.evaluate(() => document.activeElement.id === "main"), `${at} keyboard: the skip link reaches the content`);
+  await p.keyboard.press("Tab"); say(await p.evaluate(() => document.activeElement.id === "q"), `${at} keyboard: the next stop is the question box`);
+  await p.keyboard.type("טרדן"); await p.keyboard.press("Enter"); await p.waitForFunction(() => document.querySelector(".tolist"), null, {timeout: 60000}); await p.waitForTimeout(1500);
+  let seen = 0; for (let i = 0; i < 120; i++) { await p.keyboard.press("Tab"); const r = await p.evaluate(() => { const a = document.activeElement, o = getComputedStyle(a); return [a.closest("#list h3") ? 1 : 0, o.outlineStyle !== "none" || o.boxShadow !== "none"]; }); if (!r[1]) seen++; if (r[0]) break; }
+  await p.keyboard.press("Enter"); await p.waitForTimeout(500); const kb = await isOpen(); await p.keyboard.press("Escape"); await p.waitForTimeout(600);
+  say(kb && !await isOpen() && await p.evaluate(() => !!document.activeElement.closest("#list h3")), `${at} keyboard: a result opens, closes, and the focus returns to it (stops without a visible mark: ${seen})`);
+  say(!errs.length, `${at} no script errors ${errs.join("|")}`); await c.close();
+};
 const views = async (w, h, dark) => {
   const c = await b.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce", locale: "he-IL", bypassCSP: true});
-  for (const v of ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20"]) {
-    const p = await c.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message)); await p.goto(url + v); await p.waitForTimeout(2200);
+  for (const v of ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=insights&p=issues", "#view=insights&p=time", "#view=insights&p=heat", "#view=insights&p=flow", "accessibility.html", "!guide", "!drawer", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20", "#q=" + encodeURIComponent("טלפון") + "&mode=exact&doc=622-20"]) {
+    const p = await c.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message)); await p.goto(url + v.replace(/^!.*/, "")); await p.waitForTimeout(2200); if (v === "!guide") await p.click("#syntax-btn"); if (v === "!drawer") await p.click("#open-filters"); if (v[0] === "!") await p.waitForTimeout(700);
     const side = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), r = await new Axe({page: p}).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     say(!r.violations.length && !errs.length && side <= 0, `${w}${dark ? " dark" : ""} ${v.slice(0, 16) || "home"} side ${side} ${errs.join("|")} ${r.violations.map(x => `${x.id}(${x.nodes.length}): ${x.nodes.slice(0, 2).map(n => n.target.join(" ") + " " + (n.any[0]?.message || "").slice(0, 110)).join(" ; ")}`).join(" || ")}`); await p.close();
   }
@@ -64,5 +94,5 @@ const views = async (w, h, dark) => {
 };
 const keepWorkers = p => p.addInitScript(() => { const W = window.Worker; window.__w = []; window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } }; });
 await Promise.all(axe ? [views(1280, 860, false), views(375, 800, false), views(1280, 860, true)]
-  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow()]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
+  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), typed(1280, 900), typed(375, 740)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
 await b.close(); console.log(bad ? `${bad} problems` : "all passed"); process.exit(bad ? 1 : 0);

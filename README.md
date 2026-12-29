@@ -54,6 +54,9 @@
 node --test tests/engine.test.mjs                      # כללי החיפוש, על נתוני האתר
 python3 ~/AI-Studio/scripts/heavy_guard.py --label "exam questions" -- .venv/bin/python tests/embed_questions.py /tmp/qv.json
 node tests/search_exam.mjs /tmp/qv.json                # 50 שאלות ומה אמור להימצא; חצי מהן נשמרו לבדיקה ולא שימשו לכוונון
+node tests/same_results.mjs <עותק קודם> /tmp/qv.json     # אותן שאלות מול גרסה קודמת: סדר התוצאות לא השתנה
+node tests/page.mjs [כתובת] [--axe]                       # שאלות משתמשים בדפדפן, כפתור חזרה, מקלדת; ‎--axe בודק נגישות
+python3 scripts/bump_release.py                           # מספר גרסה אחד בכל הקבצים
 ```
 
 ## איך נקבע כל שדה

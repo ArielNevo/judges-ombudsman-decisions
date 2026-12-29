@@ -1,6 +1,6 @@
 /* The smart search: words and meaning in one ranking. No page code here, so tests/search_exam.mjs runs exactly what the site runs. */
-import {tokenize, normalize} from "./engine.js?v=15";
-import {PHRASES} from "./lexicon.js?v=15";
+import {tokenize, normalize} from "./engine.js?v=16";
+import {PHRASES} from "./lexicon.js?v=16";
 
 export const LEX = 25, NEAR = 40;          // how many documents each way brings to the list
 
@@ -10,7 +10,8 @@ export function passage(ENG, sem, p) {
   return /:\s*$/.test(t) && next?.[0] === sem.P.meta[p][0] ? t + "\n" + sem.passageText(p + 1, ENG.D, ENG.TEXT) : t;
 }
 /** passages: up to three passages of each document that are closest to the question, best first.
-    sem: the loaded Semantic object, or null while the model is not in */
+    sem: the loaded Semantic object, or null while the model is not in.
+    opt.scope: which documents the filters leave. As many closest documents are then brought from inside them, after the ones found without it. */
 export async function smartSearch(ENG, sem, q, opt) {
   // Forms with another ending (תלונה, תלונות) do not change the order or the quotes of a question, where meaning already covers them:
   // the documents that only they bring join a short search at the end of the list, and are counted.
@@ -33,6 +34,18 @@ export async function smartSearch(ENG, sem, q, opt) {
   if (sem && guided.length) {                          // the passages of these documents that are closest to the question
     const all = sem.search(await sem.one(q, "query: "), sem.P.meta.length);
     for (const d of guided) passages.set(d, all.filter(h => sem.P.meta[h.p][0] === d).slice(0, 3).map(h => h.p));
+  }
+  if (opt.scope) {                                     // a filter: go on until as many documents of this kind are in
+    const extra = new Map();
+    const close = (order, w, n) => { let r = 0, k = 0; for (const d of order) { if (opt.scope(d)) { if (!keep.has(d)) extra.set(d, (extra.get(d) || 0) + w / (60 + r)); if (++k === n) break; } r++; } };
+    close(lexRank, 1, LEX);
+    if (sem) {
+      const all = new Map();
+      for (const {p, s} of sem.search(await sem.one(q, "query: "), sem.P.meta.length)) { const d = sem.P.meta[p][0], x = all.get(d); if (!x) all.set(d, {p: [p], s}); else if (x.p.length < 3) x.p.push(p); }
+      close(all.keys(), 1.2, NEAR);
+      for (const d of extra.keys()) { semDocs.set(d, all.get(d).s); passages.set(d, all.get(d).p); }
+    }
+    for (const [d, s] of extra) { keep.add(d); fused.set(d, s * 1e-3); }
   }
   for (const [d, sc] of more.scores) if (!keep.has(d)) { keep.add(d); fused.set(d, sc * 1e-5); }
   return {scores: new Map([...fused].filter(([d]) => keep.has(d))), hl, exactHits: more.scores.size, semDocs, passages, guided, quotes: hand.map(p => p.quote).filter(Boolean)};

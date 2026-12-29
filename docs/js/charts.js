@@ -22,7 +22,7 @@ export const PERSPECTIVES = [
 
 function svg(w, h) {
   const s = document.createElementNS(NS, "svg");
-  s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.setAttribute("role", "img");
+  s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.setAttribute("role", "group");
   return s;
 }
 function el(tag, attrs = {}, parent) {
@@ -148,7 +148,8 @@ function drawIssues(ctx, holder, tip) {
     c.style.transformOrigin = "center"; c.style.transform = reduce() ? "" : "scale(0)";
     c.style.transition = `transform .8s ${.05 * i}s cubic-bezier(.34,1.56,.64,1)`;
     requestAnimationFrame(() => requestAnimationFrame(() => c.style.transform = "scale(1)"));
-    const t = el("text", {y: r + 15, "text-anchor": "middle", "font-size": 12.5, "font-weight": 600, fill: dark() ? "#e6e8f2" : "#14161a", "paint-order": "stroke", stroke: dark() ? "#181d31" : "#fff", "stroke-width": 4}, g);
+    const t = el("text", {x: X(n), y: Y(n) + r + 15, "aria-hidden": "true", "text-anchor": "middle", "font-size": 12.5, "font-weight": 600, fill: dark() ? "#e6e8f2" : "#14161a", "paint-order": "stroke", stroke: dark() ? "#181d31" : "#fff", "stroke-width": 4}, s);
+    t.style.cursor = "pointer"; t.addEventListener("click", () => ctx.filter("issue", n.id));
     t.textContent = n.id.length > 26 ? n.id.slice(0, 25) + "…" : n.id;
     const enter = ev => {
       edges.forEach(p => { const on = p.dataset.a === n.id || p.dataset.b === n.id; p.style.opacity = on ? 1 : .08; });

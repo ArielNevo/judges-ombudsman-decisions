@@ -2,18 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script>
-/* Pages caches index.html for ~10 minutes and it cannot carry a version in its own URL.
-   Ask the server (no cache) which release is live; if this page is older, reload it under a fresh URL. */
-(function () {
-  var REL="15";
-  fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
-    if (!v || v.rel === REL) return;
-    var u = new URL(location.href); if (u.searchParams.get("rel") === v.rel) return;
-    u.searchParams.set("rel", v.rel); location.replace(u.toString());
-  }).catch(function () {});
-})();
-</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="js/release.js?v=16"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>שאלו את הנציבות · מאגר ההחלטות וחוות הדעת של נציבות תלונות הציבור על שופטים</title>
 <meta name="description" content="כ־1,850 מסמכים ופרקים של נציבות תלונות הציבור על שופטים: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות ו־22 הדוחות השנתיים. חיפוש חכם בשפה חופשית שרץ בדפדפן, סינון, מפות ותובנות. פרויקט של יחידת ה־CDO במשרד המשפטים.">
@@ -26,9 +16,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1230">
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@300..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="preload" href="fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -61,7 +50,7 @@
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
 <!-- ======================= SEARCH ======================= -->
 <section id="view-search" class="view">
   <div class="hero">
@@ -110,6 +99,7 @@
     </aside>
 
     <section class="convo" aria-live="polite">
+      <div id="saved" class="history saved" hidden></div>
       <div id="history" class="history" hidden></div>
       <div id="turn"></div>
       <div class="toolbar">
@@ -120,9 +110,11 @@
           <option value="old">מהישן לחדש</option>
         </select>
         <span class="grow"></span>
+        <button type="button" class="chipbtn" id="save-search" aria-pressed="false" hidden><span aria-hidden="true">☆</span> <span>שמירת החיפוש</span></button>
         <button type="button" class="link" id="export">ייצוא ל־CSV</button>
         <a class="link" href="data/decisions.csv" download>כל המטא־דאטה</a>
       </div>
+      <div id="quick" class="quick" role="group" aria-label="סינון לפי סוג מסמך"></div>
       <div id="active" class="active"></div>
       <div id="notice"></div>
       <ol id="list" class="list" tabindex="-1" aria-label="רשימת המסמכים"></ol>
@@ -476,11 +468,12 @@
       <section class="g-tips">
         <h3>עוד כמה דברים שכדאי לדעת</h3>
         <ul>
-          <li><b>סוג מסמך.</b> הכרטיסים שמתחת לתיבת החיפוש מסננים לפי מקור: תמציות, החלטות מלאות, חוות דעת, עמדות, ספר ההחלטות והדוחות השנתיים.</li>
+          <li><b>סוג מסמך.</b> שורת הכפתורים שמעל התוצאות, וגם הכרטיסים שמתחת לתיבת החיפוש, מסננים לפי מקור: תמציות, החלטות מלאות, חוות דעת, עמדות, ספר ההחלטות והדוחות השנתיים.</li>
           <li><b>סינון מתקדם.</b> שנים, ערכאה, תוצאה, נציב, סוגיה, חקיקה ונושא, וגם הגדרות החיפוש עצמו (סבילות לשגיאות הקלדה, חיפוש בכותרת בלבד).</li>
           <li><b>מילה נדירה.</b> אם מילה מופיעה בפחות מ־15 מסמכים, נבדק גם הטקסט המלא בתוך מילים ארוכות יותר, למקרה שהמילים הודבקו זו לזו בקובץ המקורי.</li>
           <li><b>בתוך מסמך.</b> בחלון המסמך יש שורת חיפוש עם ספירת הופעות ומעבר ביניהן ב־Enter.</li>
-          <li><b>שיתוף ושמירה.</b> הקישור בשורת הכתובת שומר את החיפוש, הסינון והמסמך הפתוח. אפשר גם לייצא את התוצאות לקובץ CSV.</li>
+          <li><b>שיתוף ושמירה.</b> הקישור בשורת הכתובת שומר את החיפוש, הסינון והמסמך הפתוח. הכפתור "שמירת החיפוש" שומר אותו ברשימה קבועה, במכשיר הזה בלבד. אפשר גם לייצא את התוצאות לקובץ CSV.</li>
+          <li><b>חזרה.</b> כפתור "חזרה" של הדפדפן סוגר מסמך פתוח ומחזיר לחיפוש הקודם.</li>
         </ul>
       </section>
     </div>
@@ -533,10 +526,10 @@
     </div>
     <div>
       <a href="https://github.com/ArielNevo/judges-ombudsman-decisions" target="_blank" rel="noopener">קוד המקור והנתונים</a>
-      <small><a href="#" data-view="commission">על הנציבות והגשת תלונה</a> · <a href="#" data-view="quality">איכות הנתונים</a></small>
+      <small><a href="#" data-view="commission">על הנציבות והגשת תלונה</a> · <a href="#" data-view="quality">איכות הנתונים</a> · <a href="accessibility.html">הצהרת נגישות</a></small>
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=15"></script>
+<script type="module" src="js/main.js?v=16"></script>
 </body>
 </html>

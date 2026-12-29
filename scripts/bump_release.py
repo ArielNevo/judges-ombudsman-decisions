@@ -12,6 +12,7 @@ style.css?v= and main.js?v= in index.html, `const REL = "v=N"` and every import 
 Media URLs (media/*.mp4|jpg|vtt?v=) keep the release in which the file last changed, unless --media.
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import re
@@ -19,6 +20,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
+# large data files: "name": "h=<hash of the content>" in docs/js, so a release that did not change them costs no new download
+HASH_RE = re.compile(r'"([\w.-]+)": "h=([0-9a-f]{8})"')
 MEDIA_RE = re.compile(r'(media/[^"\'?\s]+)\?v=(\d+)')
 
 
@@ -30,8 +33,15 @@ def current():
     return int(json.loads((DOCS / "version.json").read_text())["rel"])
 
 
+def digest(name):
+    f = DOCS / "data" / name
+    return hashlib.sha256((f if f.exists() else f.with_name(name + ".json")).read_bytes()).hexdigest()[:8]
+
+
 def check(rel):
     bad = []
+    for f in files():
+        bad += [f"{f.relative_to(ROOT)}: {m.group(1)} has changed, its hash has not" for m in HASH_RE.finditer(f.read_text(encoding="utf-8")) if digest(m.group(1)) != m.group(2)]
     for f in files():
         s = f.read_text(encoding="utf-8")
         s_code = MEDIA_RE.sub("", s)
@@ -70,6 +80,7 @@ def main():
         s = re.sub(r'\?v=\d+', f"?v={new}", s)
         s = re.sub(r'var REL = "\d+"', f'var REL = "{new}"', s)
         s = re.sub(r'const REL = "v=\d+"', f'const REL = "v={new}"', s)
+        s = HASH_RE.sub(lambda m: f'"{m.group(1)}": "h={digest(m.group(1))}"', s)
         for k, v in media.items():
             s = s.replace(k, v)
         f.write_text(s, encoding="utf-8")

@@ -18,9 +18,13 @@ async function load({lib, models, model}) {
     },
   });
 }
+/** the library keeps the model in the browser by its address: the copy of an earlier release, of this site only, is of no more use */
+async function tidy({models, model}) {
+  try { const c = await caches.open("transformers-cache"); for (const r of await c.keys()) if (r.url.startsWith(models) && !r.url.startsWith(models + model + "/")) await c.delete(r); } catch { /* nothing kept */ }
+}
 onmessage = async ({data: m}) => {
   try {
-    if (m.load) { await load(m.load); postMessage({id: m.id, ok: true}); return; }
+    if (m.load) { await load(m.load); postMessage({id: m.id, ok: true}); tidy(m.load); return; }
     const out = await ext(m.texts, {pooling: "mean", normalize: true}), data = new Float32Array(out.data);
     postMessage({id: m.id, data, dim: out.dims[out.dims.length - 1]}, [data.buffer]);
   } catch (err) { postMessage({id: m.id, error: String(err?.message || err)}); }

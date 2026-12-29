@@ -1,6 +1,6 @@
 /* The smart search: words and meaning in one ranking. No page code here, so tests/search_exam.mjs runs exactly what the site runs. */
-import {tokenize, normalize} from "./engine.js?v=18";
-import {PHRASES} from "./lexicon.js?v=18";
+import {tokenize, normalize} from "./engine.js?v=19";
+import {PHRASES} from "./lexicon.js?v=19";
 
 export const LEX = 25, NEAR = 40;          // how many documents each way brings to the list
 

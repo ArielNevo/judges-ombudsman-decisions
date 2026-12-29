@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=18";
-import {Semantic, sentences} from "./semantic.js?v=18";
-import {smartSearch, passage} from "./rank.js?v=18";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=18";
-import {renderOfficial} from "./official.js?v=18";
-const REL = "v=18";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=19";
+import {Semantic, sentences} from "./semantic.js?v=19";
+import {smartSearch, passage} from "./rank.js?v=19";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=19";
+import {renderOfficial} from "./official.js?v=19";
+const REL = "v=19";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -127,7 +127,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   } else {
     if (SEM.state !== "ready" && SEM.state !== "failed") {
       // show word-based results now; re-rank by meaning as soon as the model is in
-      notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־60MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
+      notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־33MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
       if (!search.pending) { search.pending = true; ensureModel().then(() => { search.pending = false; if (state.q === q) search({keepPage: true, fromHistory: true}); }); }
     }
     let r; const o = {...opts(), scope: nFilters() ? d => passYears(D[d]) && passFacets(D[d]) : null};
@@ -559,7 +559,8 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 8:</b> לשונית "מחקר": עמוד לכל אחד מ־40 חוקים, תקנות וכללים, עם המסמכים שמזכירים אותו והסעיפים שהם מצטטים; השוואה בין שניים או שלושה מסמכים; וטבלה שבוחרים את שורותיה ועמודותיה ומורידים ל־Excel. הכלים אינם משנים את החיפוש.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 9:</b> ההורדה הראשונה של החיפוש החכם קטנה יותר, ומי שכבר הוריד את הטקסטים ואת נתוני המשמעות לא יוריד אותם שוב בכל עדכון של האתר. מן המודל הוסרו חלקי מילים בכתבים כמו סינית ויוונית. ב־2,167 טקסטים שנבדקו המודל נתן בדיוק אותן תוצאות.</li>
+      <li><b>דצמבר 2026 · גרסה 8:</b> לשונית "מחקר": עמוד לכל אחד מ־40 חוקים, תקנות וכללים, עם המסמכים שמזכירים אותו והסעיפים שהם מצטטים; השוואה בין שניים או שלושה מסמכים; וטבלה שבוחרים את שורותיה ועמודותיה ומורידים ל־Excel. הכלים אינם משנים את החיפוש.</li>
       <li><b>דצמבר 2026 · גרסה 7:</b> לשונית "שאלות ותשובות": 96 תשובות שנכתבו מראש, לכל משפט ציטוט שפותח את המסמך במקום המצוטט; שאלון קצר "האם הפנייה מתאימה לנציבות?". כשיש שאלה מוכנה בנושא קרוב לחיפוש, היא מוצעת מתחת למסמכים. התשובות אינן חלק מהחיפוש, וסדר התוצאות לא השתנה.</li>
       <li><b>דצמבר 2026 · גרסה 6:</b> כפתור "חזרה" סוגר מסמך פתוח ומחזיר לחיפוש הקודם; אפשר לשמור חיפושים במכשיר; סינון לפי סוג מסמך בלחיצה אחת, וסינון בחיפוש החכם מביא יותר מסמכים מהסוג שנבחר; תיקוני נגישות והצהרת נגישות; הגופנים נטענים מהאתר עצמו. סדר התוצאות לא השתנה.</li>
       <li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. חיפוש שנשלח לפני שהעמוד סיים להיטען אינו הולך לאיבוד. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
@@ -750,6 +751,7 @@ function bind() {
   ta.addEventListener("input", grow);
   ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); search(); } });
   ta.addEventListener("focus", () => { if (state.mode === "smart" && SEM.state === "idle") ensureModel(); }, {once: true});
+  if (document.activeElement === ta && state.mode === "smart") ensureModel();       // the box was entered before the page was ready
   $("#qform").addEventListener("submit", e => { e.preventDefault(); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"}); });
   $$(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
   ["#opt-prefix", "#opt-fuzzy", "#opt-field", "#opt-sort"].forEach(s => $(s).addEventListener("change", () => search()));
@@ -904,10 +906,11 @@ async function boot() {
 /* The full texts are about 5MB compressed. Reading the home page does not need them, so they load on the first touch,
    key press or pointer over the search box, and at once for a shared link to a search or a document. Until they are in,
    search covers titles, summaries and tags, says so, and refreshes itself. */
+const BIG = {"texts": "h=78e9b970", "texts-reports": "h=dd8208dc"};   // by content, not by release (scripts/bump_release.py)
 const texts = {state: "idle", promise: null};
 function ensureTexts() { return texts.promise ||= loadTexts(); }
 async function loadTexts() {
-  const get = f => fetch(`data/${f}.json?` + REL).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); });
+  const get = f => fetch(`data/${f}.json?` + BIG[f]).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); });
   const refresh = async () => {
     if (state.q) await search({keepPage: true, fromHistory: true});
     if ($("#doc").open && docCur.doc && docCur.waiting && TEXT[docCur.doc.id] !== undefined) openDoc(docCur.doc.id, false);

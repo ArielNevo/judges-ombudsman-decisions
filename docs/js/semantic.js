@@ -1,8 +1,16 @@
 /* Semantic search in the browser: a trimmed, int8 multilingual-e5-small stored in this repo (docs/models),
    run with transformers.js and onnxruntime-web (WASM), both served from this site (docs/vendor), in a thread of their own
    (sem-worker.js). No server, no API key, no per-query cost, and nothing to load from another site. */
-const REL = "v=18";   // bump on each release (also in index.html and the import URLs)
-const MODEL = "e5-small-he";
+const REL = "v=19";   // bump on each release (also in index.html and the import URLs)
+const MODEL = "e5-small-he-2";
+const BIG = {"passages.col.i8": "h=8a91fb2c"};   // by content, not by release: a browser that has the file keeps it (scripts/bump_release.py)
+
+/** the vectors are stored dimension by dimension, which travels lighter; the search reads them passage by passage */
+export function byPassage(C, dim) {
+  const n = C.length / dim, V = new Int8Array(C.length);
+  for (let j = 0; j < dim; j++) for (let i = 0, o = j * n, p = j; i < n; i++, p += dim) V[p] = C[o + i];
+  return V;
+}
 
 export class Semantic {
   constructor() { this.state = "idle"; this.P = null; this.worker = null; }
@@ -10,9 +18,9 @@ export class Semantic {
   async loadVectors() {
     if (this.P) return;
     const [meta, i8, sc] = await Promise.all([
-      ["passages.json", "json"], ["passages.i8", "arrayBuffer"], ["passages.scale.f32", "arrayBuffer"],
-    ].map(([f, as]) => fetch(`data/${f}?${REL}`).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r[as](); })));
-    this.P = {meta, V: new Int8Array(i8), S: new Float32Array(sc), dim: 384};
+      ["passages.json", "json"], ["passages.col.i8", "arrayBuffer"], ["passages.scale.f32", "arrayBuffer"],
+    ].map(([f, as]) => fetch(`data/${f}?${BIG[f] || REL}`).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r[as](); })));
+    this.P = {meta, V: byPassage(new Int8Array(i8), 384), S: new Float32Array(sc), dim: 384};
   }
 
   /** onProgress(fraction 0..1). Three tries: the host sometimes answers 503 for a moment. After a failure the next question may try again. */

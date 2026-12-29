@@ -14,6 +14,7 @@ python3 "$GUARD" --label "judges e5-large embeddings" -- .venv/bin/python -I scr
 .venv/bin/python -I scripts/05a_official_stats.py             # official statistics from data/report_stats/*.json, re-checked -> docs/data/official.json
 .venv/bin/python -I scripts/05_build_site_data.py             # docs/data/*
 python3 "$GUARD" --label "judges web model" -- .venv/bin/python -I scripts/06_build_web_model.py   # must follow 05
+python3 "$GUARD" --label "judges slim model" -- .venv/bin/python scripts/06b_slim_model.py       # smaller download, same vectors (stops if one differs)
 .venv/bin/python scripts/07_answers.py --check                 # prepared answers: every quote is still in its document (without --check: rebuild, through $GUARD)
 .venv/bin/python scripts/08_statutes.py                       # laws the documents name -> docs/data/statutes.json
 (cd video && npm install --silent && node render.mjs)          # silent video, reads docs/data/stats.json

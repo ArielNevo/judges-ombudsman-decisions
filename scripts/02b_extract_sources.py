@@ -23,6 +23,7 @@ import pdftext  # noqa: E402
 spec = importlib.util.spec_from_file_location("ext", os.path.join(HERE, "02_extract.py"))
 ext = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ext)
+MANUAL = json.load(open(ext.MANUAL, encoding="utf-8"))
 
 SOURCES = {
     "essence": "תמצית החלטה",
@@ -103,6 +104,9 @@ def authorized(r):
     rec["title"] = f"החלטת הנציב{(' ' + rec['case_no']) if rec.get('case_no') else ''}: {who}" if who else f"החלטת הנציב {rec.get('case_no') or r['UrlName']}"
     rec["subject"] = who
     rec["outcome"], rec["outcome_source"] = ext.classify_outcome(rec["title"], "", body[-1800:])
+    read = MANUAL.get(rec["id"], {}).get("outcome")            # read by hand, as in 02_extract.py
+    if read:
+        rec["outcome"], rec["outcome_source"] = read, "manual review"
     return rec
 
 

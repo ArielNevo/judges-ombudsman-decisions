@@ -2,6 +2,7 @@
    Hebrew morphology without a dictionary: prefix clusters (ו/ה/ב/ל/מ/ש/כ), inflection suffixes and derived
    forms (הומור → ההומור, בהומור, הומוריסטי), "=word" for one exact form only; exact phrases, OR / NOT,
    wildcard, fuzzy. Every query term reports the forms it matched (hl.forms), so the UI can show them. */
+import {SYNONYMS, PHRASES} from "./lexicon.js?v=14";
 export const PREFIXES = ["וכש","וש","וה","וב","ול","ומ","וכ","שה","שב","של","שמ","מה","בה","לה","כש","כה","ו","ה","ב","ל","מ","ש","כ"];
 const STOP = new Set("של על את עם אל אם כי לא גם או אך רק זה זו זאת הוא היא הם הן כל כמו בין לפי אשר היה היתה יש אין כך כן עוד מה מי איך האם למה".split(" "));
 const TOKEN_RE = /[א-תa-z0-9]+(?:["'][א-ת]+)?/g;
@@ -12,6 +13,14 @@ const FIELD_W = [3.0, 1.6, 1.0];
 const SUFFIXES = ["", "ה", "ת", "ים", "ות", "ית", "יות", "יים", "י", "ו", "יו", "יה", "יהמ", "יהנ", "ני", "נו", "כ", "כמ", "כנ", "המ", "הנ", "תו", "תה", "תי", "תמ", "תנ", "ותיו", "ותיה", "ותיהמ"];
 const fold = s => s.replace(/[ךםןףץ]/g, c => ({"ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ"}[c]));
 SUFFIXES.forEach((x, i) => { SUFFIXES[i] = fold(x); });     // compare in folded form (ים → ימ)
+// what may remain after a prefix is cut but is another word altogether: שאלה → אלה, מוכן → וכן
+const NOT_A_STEM = new Set("אלה אלו וכן אשר אותו אותה אותם יתר ידי לאה כאן שהו".split(" "));
+/** synonym groups by word (folded letters) */
+const SYN = new Map();
+for (const {words, keys, skip = "", only = false} of SYNONYMS) {
+  const g = {words: words.split(" "), skip: new Set(skip.split(" ")), only};
+  for (const w of keys ? keys.split(" ") : g.words) SYN.set(fold(w), g);
+}
 /** singular and plural of words whose ending is replaced, not added to (folded letters): ביצה → ביצים, דירה → דירות and דירת, דירות → דירה, שכנים → שכן */
 export function numberForms(term) {
   const f = fold(term), cut = n => f.slice(0, -n), join = (s, xs) => s.length < 3 ? [] : xs.map(x => s + fold(x));
@@ -57,7 +66,7 @@ export class Engine {
     // final-letter-folded bases, for suffix matching (טרדן → טרדנית, טרדנים)
     const fbases = new Map();
     for (const [b, ts] of bases) { const k = fold(b); let s = fbases.get(k); if (!s) fbases.set(k, s = new Set()); ts.forEach(t => s.add(t)); if (++work > 3000) { work = 0; yield; } }
-    Object.assign(this, {post, len, avg, bases, fbases, withBody, norm: null});
+    Object.assign(this, {post, len, avg, bases, fbases, withBody, norm: null, stems: new Map()});
   }
 
   setTexts(texts) { this.TEXT = texts; this.build(true); }
@@ -88,7 +97,41 @@ export class Engine {
     return out;
   }
 
+  /** the word a query term carries after its prefix: בטלפון → טלפון, שפרש → פרש. Null when the first letter belongs to the word itself
+      (מכתב, בקשה, שכר): such a word takes prefixes of its own in the archive (המכתב, לבקשה), and what remains is rarely met with several prefixes. */
+  stem(term) {
+    if (this.stems.has(term)) return this.stems.get(term);
+    const df = t => this.post.get(t)?.size || 0, own = df(term);
+    let best = null, bn = 0;
+    const whole = df("ה" + term) >= 3 || df("ב" + term) + df("ל" + term) >= 3;
+    if (!whole && /^[\u05D0-\u05EA]{4,}$/.test(term) && !SYN.has(fold(term))) for (const p of PREFIXES) {
+      const r = term.slice(p.length), n = df(r);
+      if (!term.startsWith(p) || r.length < 3 || NOT_A_STEM.has(r) || STOP.has(r)) continue;
+      const known = SYN.has(fold(r));
+      if (!known && (n < 3 || n < own * (p === "מ" ? 4 : .25) || ["ה", "ב", "ל", "ו", "ש", "מ", "וה"].filter(x => this.post.has(x + r)).length < 3)) continue;
+      if (n > bn || (known && !best)) { best = r; bn = n; }
+    }
+    this.stems.set(term, best);
+    return best;
+  }
+
+  /** words of the same meaning (lexicon.js), with their prefixes */
+  synonyms(term, opt) {
+    const out = new Set(), g = opt.syn === false || opt.exactForm ? null : SYN.get(fold(term)) || (opt.prefix && SYN.get(fold(this.stem(term) || "")));
+    if (g) for (const w of g.words) for (const t of (opt.prefix ? this.bases.get(w) : this.post.has(w) ? [w] : null) || []) if (!g.skip.has(t)) out.add(t);
+    return {group: g, tokens: out};
+  }
+
+  /** every form of a query term: of the term as typed, and of the word after its prefix */
   expand(term, opt) {
+    const st = !opt.exactForm && opt.prefix && !term.endsWith("*") ? this.stem(term) : null, g = opt.syn === false ? null : SYN.get(fold(st || term));
+    if (g?.only && !opt.exactForm && opt.prefix) { const out = this.synonyms(term, opt).tokens; if (this.post.has(term)) out.add(term); return out; }
+    const out = this.forms(term, opt);
+    if (st) this.forms(st, opt).forEach(t => out.add(t));
+    return out;
+  }
+
+  forms(term, opt) {
     const out = new Set();
     if (opt.exactForm) { if (this.post.has(term)) out.add(term); return out; }
     if (term.endsWith("*")) {
@@ -207,12 +250,14 @@ export class Engine {
         const forms = [...toks].map(t => [t, this.post.get(t)?.size || 0]).sort((a, b) => b[1] - a[1] || a[0].length - b[0].length);
         hl.forms.push({term: atom.v, eq: !!atom.eq, forms});
       }
-      if (!toks.size) hl.missing.push(atom.v);
+      const syn = atom.eq || atom.v.endsWith("*") ? new Set() : new Set([...this.synonyms(atom.v, opt).tokens].filter(t => !toks.has(t)));
+      if (!toks.size && !syn.size) hl.missing.push(atom.v);
       const near = atom.eq || opt.exactForm || atom.v.endsWith("*") || !numberForms(atom.v).length ? toks : this.expand(atom.v, {...opt, swap: false});
       const far = new Set([...toks].filter(t => !near.has(t))), sc = this.scoreTokens(near, fields);
       // forms with another ending count for half and apart: some are other words (חלקה → חלקים), and a common one must not cheapen a rare one (לדיונים, לדיון)
       if (far.size) for (const [d, s] of this.scoreTokens(far, fields)) sc.set(d, (sc.get(d) || 0) + s / 2);
-      const row = hl.forms?.find(f => f.term === atom.v); if (row) row.far = far;
+      if (syn.size) { for (const [d, s] of this.scoreTokens(syn, fields)) sc.set(d, (sc.get(d) || 0) + s * .7); syn.forEach(t => hl.tokens.add(t)); }
+      const row = hl.forms?.find(f => f.term === atom.v); if (row) { row.far = far; row.only = !!this.synonyms(atom.v, opt).group?.only && !atom.eq; row.syn = [...syn].map(t => [t, this.post.get(t)?.size || 0]).sort((a, b) => b[1] - a[1]); }
       // safety net for rare words only: a common word already has plenty of whole-word matches
       if (opt.substring && !atom.eq && fields.includes(2) && !atom.v.endsWith("*") && atom.v.length >= 3 && sc.size < 15) {
         const sub = this.substring(atom.v);
@@ -261,6 +306,9 @@ export class Engine {
     const words = tokenize(q).filter(w => !STOP.has(w) && w.length > 1);
     const scores = new Map();
     for (const w of words) for (const [d, s] of this.evalAtom({type: "term", v: w, field: null}, opt, hl)) scores.set(d, (scores.get(d) || 0) + s);
+    // the documents' own words for what was asked (lexicon.js), at a lower weight
+    hl.related = opt.syn === false ? [] : [...new Set(PHRASES.filter(p => p.when.test(normalize(q))).flatMap(p => p.add))].filter(w => !words.includes(w));
+    for (const w of hl.related) for (const [d, s] of this.evalAtom({type: "term", v: w, field: null}, opt, {tokens: hl.tokens, phrases: [], missing: [], subs: []})) scores.set(d, (scores.get(d) || 0) + s * .6);
     return {scores, hl, empty: !words.length};
   }
 }

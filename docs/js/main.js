@@ -1,9 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=13";
-import {Semantic, sentences} from "./semantic.js?v=13";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=13";
-import {renderOfficial} from "./official.js?v=13";
-const REL = "v=13";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=14";
+import {Semantic, sentences} from "./semantic.js?v=14";
+import {smartSearch, passage} from "./rank.js?v=14";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=14";
+import {renderOfficial} from "./official.js?v=14";
+const REL = "v=14";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -18,11 +19,11 @@ let EXAMPLES = ["שופט שצעק על בעל דין באולם", "עיכוב �
   "הערות פוגעניות כלפי אישה בבית הדין", "החלטה שניתנה לפני שהצד השני הגיב"];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let D = [], TOPICS = [], STATS = null, G = null, TEXT = {}, byId = new Map(), idx = new Map(), ENG = null;
+let MOVED = {}, D = [], TOPICS = [], STATS = null, G = null, TEXT = {}, byId = new Map(), idx = new Map(), ENG = null;
 const SEM = new Semantic();
 const state = {q: "", mode: "smart", f: {src: new Set(), court: new Set(), outcome: new Set(), issue: new Set(), topic: new Set(), law: new Set(), comm: new Set()},
   y1: null, y2: null, sort: "rel", shown: PAGE, view: "search", persp: "map"};
-let last = {list: [], hl: null, sem: new Map(), passages: new Map(), base: []};
+let last = {list: [], guided: [], quotes: [], hl: null, sem: new Map(), passages: new Map(), base: []};
 const history = [];
 
 /* ================= helpers ================= */
@@ -38,6 +39,7 @@ function highlight(text, re) {
   return out + esc(src.slice(lastI));
 }
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+async function copy(text, done) { try { await navigator.clipboard.writeText(text); toast(done); } catch { toast("ההעתקה לא הצליחה"); } }
 function countUp(el, to, dur = 1400) {
   if (reduce) { el.textContent = to.toLocaleString("he-IL"); return; }
   const t0 = performance.now();
@@ -92,9 +94,11 @@ function renderTerms() {
 /* ================= search ================= */
 const exactSyntax = q => /["*#]|(^|\s)(-|=|NOT\s|OR\s)|\||כותרת:|title:|תקציר:/.test(q);
 const opts = () => ({prefix: $("#opt-prefix").checked, suffix: $("#opt-suffix").checked, derive: $("#opt-derive").checked, substring: $("#opt-substring").checked,
-  fuzzy: $("#opt-fuzzy").checked, field: $("#opt-field").value});
+  fuzzy: $("#opt-fuzzy").checked, syn: $("#opt-syn").checked, field: $("#opt-field").value});
 
+let run = 0;                        // each search gets a number, and the late answer of an older one is dropped
 async function search({keepPage = false, fromHistory = false} = {}) {
+  const me = ++run;
   const q = $("#q").value.trim();
   state.q = q; state.sort = $("#opt-sort").value;
   if (!keepPage) state.shown = PAGE;
@@ -103,7 +107,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   if (q && !fromHistory && history[0] !== q) { history.unshift(q); history.splice(6); renderHistory(); }
   const exact = state.mode === "exact" || exactSyntax(q);
   if (q) ensureTexts();
-  let notice = "", scores, hl, empty, semDocs = new Map(), passages = new Map(), exactHits = null;
+  let notice = "", scores, hl, empty, semDocs = new Map(), passages = new Map(), exactHits = null, guided = [], quotes = [];
   if (!q) {
     ({scores, hl, empty} = ENG.run("", opts()));
   } else if (exact) {
@@ -123,32 +127,15 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   } else {
     if (SEM.state !== "ready" && SEM.state !== "failed") {
       // show word-based results now; re-rank by meaning as soon as the model is in
-      notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־35MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
+      notice = "מודל השפה נטען בדפדפן (פעם אחת, כ־60MB). בינתיים מוצגות תוצאות לפי מילים, והן יתעדכנו לפי משמעות בעוד רגע.";
       if (!search.pending) { search.pending = true; ensureModel().then(() => { search.pending = false; if (state.q === q) search({keepPage: true, fromHistory: true}); }); }
     }
-    // Forms with another ending (תלונה, תלונות) do not change the order or the quotes of a question, where meaning already covers them:
-    // the documents that only they bring join a short search at the end of the list, and are counted.
-    const o = {...opts(), swap: false}, wide = tokenize(q).length <= 3;
-    const strict = ENG.run(q, {...o, substring: true}), loose = ENG.runLoose(q, o), more = wide ? ENG.run(q, {...opts(), substring: true}) : strict;
-    hl = wide ? ENG.runLoose(q, opts()).hl : loose.hl; empty = false;
-    (strict.hl.subs || []).forEach(x => hl.subs.push(x));
-    const shortQ = tokenize(q).length <= 2;          // one or two words: the user is looking for where they appear
-    exactHits = more.scores.size;
-    const lexRank = [...loose.scores.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const fused = new Map();
-    lexRank.forEach((d, r) => fused.set(d, (fused.get(d) || 0) + 1 / (60 + r)));
-    for (const [d, sc] of strict.scores) fused.set(d, (fused.get(d) || 0) + (shortQ ? (sc > .2 ? .06 : .03) : .01));
-    let keep = new Set([...strict.scores.keys(), ...lexRank.slice(0, 25)]);
-    if (SEM.state === "ready") {
-      const [qv] = await SEM.embed([q], "query: ");
-      const hitsP = SEM.search(qv, 400), seen = new Map();
-      for (const {p, s} of hitsP) { const di = SEM.P.meta[p][0]; if (!seen.has(di)) seen.set(di, {p, s}); }
-      [...seen.entries()].forEach(([di, v], r) => { fused.set(di, (fused.get(di) || 0) + 1.2 / (60 + r)); semDocs.set(di, v.s); passages.set(di, v.p); });
-      const top = [...seen.keys()].slice(0, 40);
-      top.forEach(d => keep.add(d));
-    } else if (SEM.state === "failed") notice = "המודל הסמנטי לא נטען בדפדפן הזה, ולכן החיפוש מבוסס מילים בלבד.";
-    for (const [d, sc] of more.scores) if (!keep.has(d)) { keep.add(d); fused.set(d, sc * 1e-5); }
-    scores = new Map([...fused.entries()].filter(([d]) => keep.has(d)));
+    let r;
+    try { r = await smartSearch(ENG, SEM.state === "ready" ? SEM : null, q, opts()); }
+    catch (e) { console.warn("the language model stopped, searching by words", e); SEM.stop(); modelLine(); r = await smartSearch(ENG, null, q, opts()); }
+    if (me !== run) return;
+    ({scores, hl, exactHits, semDocs, passages, guided, quotes} = r); empty = false;
+    if (SEM.state === "failed") notice = `מודל השפה לא פועל כרגע בדפדפן הזה, ולכן התוצאות הן לפי מילים בלבד. <button class="link" data-loadmodel="1">ניסיון נוסף</button>`;
   }
   if (q && TEXT_NOTE[texts.state]) notice = (notice ? notice + " " : "") + TEXT_NOTE[texts.state];
   const base = [...scores.keys()];
@@ -157,13 +144,13 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   if (state.sort === "new" || (state.sort === "rel" && empty)) list.sort(byDate);
   else if (state.sort === "old") list.sort((a, b) => -byDate(a, b));
   else list.sort((a, b) => scores.get(b) - scores.get(a) || byDate(a, b));
-  last = {list, hl: empty ? null : hl, sem: semDocs, passages, base, exact, q, exactHits};
+  last = {list, hl: empty ? null : hl, sem: semDocs, passages, guided, quotes, base, exact, q, exactHits, smart: !!q && !exact};
   renderFacets(base);
   $("#notice").innerHTML = notice ? `<div class="notice">${notice}</div>` : "";
   renderActive();
-  await renderTurn();
   renderList();
   writeHash();
+  await renderTurn(me);
   if (state.view === "insights") drawPerspective();
 }
 
@@ -172,57 +159,81 @@ async function ensureModel() {
   if (SEM.state === "ready") return;
   ms.className = "model-state loading"; $("span", ms).textContent = "טוען את מודל השפה המקומי…"; bar.hidden = false;
   await SEM.load(p => { $("i", bar).style.width = Math.round(p * 100) + "%"; });
-  bar.hidden = true;
+  modelLine();
+}
+function modelLine() {
+  const ms = $("#model-state");
+  $(".bar-mini", ms).hidden = true;
   if (SEM.state === "ready") { ms.className = "model-state ready"; $("span", ms).textContent = "מודל השפה פעיל בדפדפן"; }
   else { ms.className = "model-state"; $("span", ms).textContent = "חיפוש מילולי (המודל לא נטען)"; }
 }
 
-/* ---- the "assistant" turn: extracted sentences with citations ---- */
-async function renderTurn() {
+/* ---- the "assistant" turn: extracted sentences with citations, the closest documents, and the way to all the others ---- */
+/** how much of the question a sentence covers: rare words of the question count more */
+function coverage() {
+  const rows = (last.hl?.forms || []).map(f => { const all = [...f.forms, ...(f.syn || [])], n = all.reduce((s, [, k]) => s + k, 0); return {set: new Set(all.map(([t]) => t)), w: Math.log(1 + D.length / (1 + n))}; });
+  const sum = rows.reduce((s, r) => s + r.w, 0) || 1;
+  return t => { const ts = tokenize(t); return rows.reduce((s, r) => s + (ts.some(x => r.set.has(x)) ? r.w : 0), 0) / sum; };
+}
+function sentencesOf(d) {
+  const doc = D[d], ps = last.passages.get(d);
+  const out = ps ? ps.flatMap(p => sentences(passage(ENG, SEM, p))) : sentences(doc.summary || (TEXT[doc.id] || "").slice(0, 900));
+  return doc.summary && !doc.summary.endsWith("…") ? out.concat(sentences(doc.summary)) : out;
+}
+async function pickSentences(me, top, re) {
+  // documents a person chose for this question: the sentence that speaks to it, as long as the filters leave the document in the list
+  const byHand = last.quotes.length ? top.filter(d => last.guided.includes(d)).map(d => ({d, s: sentences(TEXT[D[d].id] || "").find(s => last.quotes.some(r => r.test(s)))})).filter(c => c.s) : [];
+  if (byHand.length) return byHand.slice(0, 3);
+  const cov = coverage(), n = new Map();
+  let uniq = [...new Map(top.flatMap((d, i) => sentencesOf(d).map(s => [s, {d, s, cov: cov(s) - .03 * i}]))).values()].sort((a, b) => b.cov - a.cov);
+  // every document keeps its three best sentences by words, and the rest compete for the places left
+  uniq.forEach(c => { const k = n.get(c.d) || 0; c.first = k < 3; n.set(c.d, k + 1); });
+  uniq = uniq.sort((a, b) => b.first - a.first || b.cov - a.cov).slice(0, 48);
+  const byWords = () => { uniq.forEach(c => { c.hit = re ? (c.s.match(re) || []).length : 0; c.score = c.cov + .02 * Math.min(3, c.hit); }); if (re) uniq = uniq.filter(c => c.hit); };
+  if (last.smart && SEM.state === "ready") try {
+    const qv = await SEM.one(last.q, "query: ");
+    for (const c of uniq) {
+      const v = await SEM.one(c.s, "passage: "); if (me !== run) return null;
+      let s = 0; for (let j = 0; j < qv.length; j++) s += qv[j] * v[j]; c.score = s + .05 * c.cov - .003 * top.indexOf(c.d);
+    }
+  } catch (e) { console.warn("quotes by words", e); SEM.stop(); modelLine(); byWords(); }
+  else byWords();
+  uniq.sort((a, b) => b.score - a.score);
+  const picks = [], used = new Map();
+  for (const c of uniq) { const k = used.get(c.d) || 0; if (k >= 2 || (k >= 1 && picks.length < 2)) continue; picks.push(c); used.set(c.d, k + 1); if (picks.length === 3) break; }
+  return picks;
+}
+const docsN = n => n === 1 ? "מסמך אחד" : n.toLocaleString("he-IL") + " מסמכים";
+async function renderTurn(me) {
   const box = $("#turn");
   if (!state.q) { box.innerHTML = ""; return; }
-  const {list} = last;
-  box.innerHTML = `<div class="turn"><div class="bubble-user"><div>${esc(state.q)}</div></div>
-    <div class="answer"><div class="answer-head"><span class="orb" aria-hidden="true">✦</span><b>מחפש במאגר…</b></div><div class="typing" aria-hidden="true"><span></span><span></span><span></span></div></div></div>`;
-  const re = hlRegex(last.hl);
-  const top = list.slice(0, 6);
-  let picks = [];
-  if (top.length) {
-    const cands = [];
-    for (const d of top) {
-      const doc = D[d], src = last.passages.has(d) ? SEM.passageText(last.passages.get(d), D, TEXT) : (doc.summary || (TEXT[doc.id] || "").slice(0, 900));
-      for (const s of sentences(src)) cands.push({d, s});
-      if (doc.summary) for (const s of sentences(doc.summary)) cands.push({d, s});
-    }
-    const uniq = [...new Map(cands.map(c => [c.s, c])).values()].slice(0, 60);
-    if (!last.exact && SEM.state === "ready" && uniq.length) {
-      const [qv] = await SEM.embed([state.q], "query: ");
-      const vs = await SEM.embed(uniq.map(c => c.s), "passage: ");
-      uniq.forEach((c, i) => { let s = 0; for (let j = 0; j < qv.length; j++) s += qv[j] * vs[i][j]; c.score = s - .012 * top.indexOf(c.d); });
-    } else {
-      const qt = new Set(tokenize(state.q));
-      uniq.forEach(c => { const ts = tokenize(c.s); c.score = ts.filter(t => qt.has(t) || [...qt].some(q => q.length > 3 && t.endsWith(q))).length / Math.sqrt(ts.length + 4) + (re && re.test(c.s) ? .2 : 0); if (re) re.lastIndex = 0; });
-    }
-    uniq.sort((a, b) => b.score - a.score);
-    const usedDocs = new Map();
-    for (const c of uniq) { if ((usedDocs.get(c.d) || 0) >= 1 && picks.length < 2) continue; if ((usedDocs.get(c.d) || 0) >= 2) continue; picks.push(c); usedDocs.set(c.d, (usedDocs.get(c.d) || 0) + 1); if (picks.length === 3) break; }
-  }
-  if (!reduce) await new Promise(r => setTimeout(r, 380));
-  const rank = d => list.indexOf(d) + 1;
-  const head = list.length ? `מצאתי ${list.length === 1 ? "מסמך אחד" : list.length.toLocaleString("he-IL") + " מסמכים"}${last.exact || list.length === 1 ? "" : " רלוונטיים"}. ${picks.length ? "אלה המשפטים שעונים הכי טוב על השאלה:" : ""}`
-    : "לא מצאתי מסמכים מתאימים. נסו לנסח אחרת, או לנקות את הסינון.";
-  const exactLine = !last.exact && last.exactHits !== null && tokenize(state.q).length <= 3
-    ? `<div class="exact-line">${last.exactHits ? `המילים עצמן מופיעות ב־<b>${last.exactHits}</b> ${last.exactHits === 1 ? "מסמך" : "מסמכים"} (כולל צורות ונטיות). <button class="link" data-exactonly="1">הצגת המסמכים האלה בלבד</button>` : "המילים עצמן לא מופיעות באף מסמך; התוצאות קרובות במשמעות."}</div>` : "";
-  $(".answer", box).innerHTML = `<div class="answer-head"><span class="orb" aria-hidden="true">✦</span><b>${head}</b>
-      <span class="tag">${last.exact ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>${exactLine}${formsLine()}
-    ${picks.length ? `<div class="extract">${picks.map(c => `<p>"${highlight(c.s, re)}"<button class="cite" data-open="${esc(D[c.d].id)}" title="${esc(D[c.d].title)}">${rank(c.d)}</button></p>`).join("")}</div>
-    <div class="extract-note">המשפטים מועתקים כלשונם מתוך המסמכים. אין כאן ניסוח של מודל שפה. המספר מפנה לתוצאה ברשימה.</div>` : ""}`;
+  const {list, smart, q} = last, re = hlRegex(last.hl), top = list.slice(0, 8), n = list.length;
+  // A search by meaning always brings its closest documents, so their number says nothing about how many answer the question. It is said as what it is.
+  const head = !n ? "לא נמצאו מסמכים מתאימים. נסו לנסח אחרת, או לנקות את הסינון."
+    : smart ? "אלה המסמכים הקרובים ביותר לשאלה" : n === 1 ? "נמצא מסמך אחד" : `נמצאו ${docsN(n)}`;
+  const exactLine = smart && last.exactHits !== null && tokenize(q).length <= 3
+    ? `<div class="exact-line">${last.exactHits ? `המילים עצמן, או מילים קרובות להן, מופיעות ב־<b>${docsN(last.exactHits)}</b>. <button class="link" data-exactonly="1">הצגת המסמכים האלה בלבד</button>` : "המילים עצמן לא מופיעות באף מסמך. התוצאות קרובות במשמעות."}</div>` : "";
+  const near = n > 1 ? `<div class="near"><b>${smart ? "המסמכים הקרובים ביותר:" : "המסמכים הראשונים:"}</b><ol>${list.slice(0, 5).map(d => `<li><a href="#doc=${encodeURIComponent(D[d].id)}" data-open="${esc(D[d].id)}">${esc(D[d].title)}</a> <small>${esc([D[d].src_label, D[d].year].filter(Boolean).join(" · "))}${last.guided?.includes(d) ? " · נבחר ידנית לנושא הזה" : ""}</small></li>`).join("")}</ol></div>` : "";
+  const all = n ? `<button type="button" class="btn tolist" data-tolist="1">${n === 1 ? "למסמך ברשימה" : `לרשימה המלאה: ${docsN(n)}${smart ? ", מהקרוב לרחוק" : ""}`} <span aria-hidden="true">↓</span></button>` : "";
+  box.innerHTML = `<div class="turn"><div class="bubble-user"><div>${esc(q)}</div></div>
+    <div class="answer"><div class="answer-head"><span class="orb" aria-hidden="true">✦</span><b>${head}</b>
+      <span class="tag">${!smart ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>${exactLine}
+    <div id="picks">${n ? `<div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>` : ""}</div>${near}${all}${formsLine()}</div></div>`;
+  if (!n) return;
+  const picks = await pickSentences(me, top, re); if (!picks || me !== run) return;
+  $("#picks").innerHTML = picks.length ? `<p class="picks-head">${smart ? "המשפטים הקרובים ביותר לשאלה, מתוך המסמכים:" : "המילים במסמכים:"}</p>
+    <div class="extract">${picks.map(c => `<p>"${highlight(c.s, re)}"<button class="cite" data-open="${esc(D[c.d].id)}" title="${esc(D[c.d].title)}" aria-label="פתיחת תוצאה ${list.indexOf(c.d) + 1}: ${esc(D[c.d].title)}">${list.indexOf(c.d) + 1}</button></p>`).join("")}</div>
+    <div class="extract-note">המשפטים מועתקים כלשונם מתוך המסמכים, ואין כאן ניסוח של מודל שפה. ייתכן שאף אחד מהם אינו עונה ישירות על השאלה, ולכן כדאי לפתוח את המסמכים. המספר מפנה לתוצאה ברשימה.</div>` : "";
 }
 
 /* which word forms the morphological search matched, per query word */
 function formsLine() {
-  const fs = (last.hl?.forms || []).filter(f => !f.term.endsWith("*") && f.term.length >= 3 && tokenize(state.q).length <= 6);
-  if (!fs.length) return "";
+  const all = (last.hl?.forms || []).filter(f => !f.term.endsWith("*") && f.term.length >= 3), fs = tokenize(state.q).length <= 6 ? all : [];
+  const link = w => `<button type="button" class="form" data-q="${esc(w)}">${esc(w)}</button>`;
+  // words the visitor did not type are always shown, also for a long question
+  const syn = all.filter(f => f.syn?.length || f.only).map(f => `<div><b>"${esc(f.term)}"</b> · חיפשנו גם מילים קרובות: ${(f.syn?.length ? f.syn : f.forms).filter(([t]) => t !== f.term).slice(0, 8).map(([t]) => link(t)).join("")}</div>`).join("")
+    + (last.hl?.related?.length ? `<div>במסמכים משתמשים בעניין הזה גם במילים: ${last.hl.related.map(link).join("")}</div>` : "");
+  if (!fs.length && !syn) return "";
   const morphOn = $("#opt-prefix").checked || $("#opt-suffix").checked || $("#opt-derive").checked;
   const rows = fs.map(f => {
     const others = f.forms.filter(([t]) => t !== f.term && t !== "=" + f.term);
@@ -233,7 +244,7 @@ function formsLine() {
     if (!others.length) return `<div><b>"${esc(f.term)}"</b>${morphOn ? " מופיע במאגר רק בצורה הזאת" : ""}${self ? ` (${self[1] === 1 ? "מסמך אחד" : self[1] + " מסמכים"})` : ""}.</div>`;
     return `<div><b>"${esc(f.term)}"</b> · חיפשנו גם את הצורות: ${(self ? [self] : []).concat(show).map(chip).join("")}${others.length > show.length ? `<span class="muted"> ועוד ${others.length - show.length}</span>` : ""}</div>`;
   });
-  return `<div class="forms-line" role="note"><span class="fl-ic" aria-hidden="true">אב</span><div>${rows.join("")}<div class="muted small">${morphOn ? "חיפוש מורפולוגי: תחיליות, נטיות ונגזרות. לחיצה על צורה מחפשת אותה בלבד." : "החיפוש המורפולוגי כבוי: נמצאה רק הצורה שנכתבה."}</div></div></div>`;
+  return `<div class="forms-line" role="note"><span class="fl-ic" aria-hidden="true">אב</span><div>${rows.join("")}${syn}<div class="muted small">${morphOn ? "חיפוש מורפולוגי: תחיליות, נטיות ונגזרות. לחיצה על צורה מחפשת אותה בלבד." : "החיפוש המורפולוגי כבוי: נמצאה רק הצורה שנכתבה."}</div></div></div>`;
 }
 
 function renderList() {
@@ -263,7 +274,7 @@ function renderList() {
 }
 function snippet(doc, d, re) {
   if (last.passages.has(d)) {
-    const t = SEM.passageText(last.passages.get(d), D, TEXT).replace(/\s+/g, " ");
+    const t = SEM.passageText(last.passages.get(d)[0], D, TEXT).replace(/\s+/g, " ");
     return highlight(t.length > 320 ? t.slice(0, 320) + "…" : t, re);
   }
   const body = TEXT[doc.id] || "";
@@ -291,6 +302,7 @@ function renderHistory() {
 
 /* ================= document ================= */
 function openDoc(id, push = true, focusSimilar = false) {
+  id = MOVED[id] || id;                       // a report chapter that was joined to another one
   const doc = byId.get(id); if (!doc) return;
   const re = hlRegex(last.hl);
   $("#doc-title").innerHTML = highlight(doc.title, re);
@@ -343,13 +355,15 @@ function findInDoc(q) {
   setDocTab("text"); collectMarks();
 }
 function setDocTab(t) {
-  $$(".doc-tabs button").forEach(b => b.classList.toggle("on", b.dataset.dt === t));
+  $$(".doc-tabs button").forEach(b => { b.classList.toggle("on", b.dataset.dt === t); b.setAttribute("aria-selected", b.dataset.dt === t); });
   $("#doc-text").hidden = t !== "text"; $("#doc-pdf").hidden = t !== "pdf";
   const fr = $("#doc-pdf iframe"); if (t === "pdf" && fr && !fr.src) fr.src = fr.dataset.src;
 }
 function closeDoc() { const d = $("#doc"); if (d.open) d.close(); const f = $("#doc-pdf iframe"); if (f) f.removeAttribute("src"); }
 function citation(doc) {
-  return `נציבות תלונות הציבור על שופטים, תמצית החלטה${doc.case ? ` מס' ${doc.case}` : ""}, "${doc.title}" (${fmtDate(doc.date)}). ${doc.gov || location.origin + location.pathname + "#doc=" + doc.id}`;
+  const kind = doc.source === "book" ? "ריכוז החלטות וחוות דעת, פרק" : doc.source === "reports" ? (doc.case || "דוח שנתי") : doc.src_label + (doc.case ? " מס'" : "");
+  const no = doc.case && doc.source !== "reports" ? " " + doc.case : "", when = doc.date ? fmtDate(doc.date) : doc.page ? "עמ' " + doc.page : "";
+  return `נציבות תלונות הציבור על שופטים, ${kind}${no}, "${doc.title}"${when ? ` (${when})` : ""}. ${doc.gov || location.origin + location.pathname + "#doc=" + doc.id}`;
 }
 
 /* ================= views ================= */
@@ -446,7 +460,7 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
       <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
 }
@@ -615,7 +629,7 @@ function bind() {
   });
   const morphSync = () => { const on = $("#opt-prefix").checked || $("#opt-suffix").checked || $("#opt-derive").checked; $("#morph-btn").classList.toggle("on", on); $("#morph-btn").setAttribute("aria-pressed", on); };
   $("#morph-btn").onclick = () => { const on = $("#morph-btn").getAttribute("aria-pressed") !== "true"; ["#opt-prefix", "#opt-suffix", "#opt-derive", "#opt-substring"].forEach(x => $(x).checked = on); morphSync(); if (state.q) search(); };
-  ["#opt-suffix", "#opt-derive", "#opt-substring"].forEach(x => $(x).addEventListener("change", () => search()));
+  ["#opt-suffix", "#opt-derive", "#opt-substring", "#opt-syn"].forEach(x => $(x).addEventListener("change", () => search()));
   ["#opt-prefix", "#opt-suffix", "#opt-derive"].forEach(x => $(x).addEventListener("change", morphSync));
   $("#open-filters").onclick = () => { $("#drawer").hidden = false; $("#drawer aside").focus?.(); };
   $("#drawer").addEventListener("click", e => { if (e.target.closest("[data-close-drawer]")) $("#drawer").hidden = true; });
@@ -637,15 +651,15 @@ function bind() {
   $(".dyk").addEventListener("pointerenter", () => clearTimeout(dykTimer));
   $(".dyk").addEventListener("pointerleave", () => { dykTimer = setTimeout(() => dyk(1), 5000); });
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf]");
+    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel]");
     if (!el) return;
     if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
     else if (el.dataset.add) { state.f[el.dataset.add] = new Set([...state.f[el.dataset.add], el.dataset.v]); closeDoc(); setView("search"); search(); }
     else if (el.dataset.rm) { if (el.dataset.rm === "years") { state.y1 = state.y2 = null; $("#y-from").value = $("#y-to").value = ""; } else state.f[el.dataset.rm].delete(el.dataset.v); search(); }
     else if (el.dataset.q !== undefined && el.dataset.q !== "") { $("#q").value = el.dataset.q; closeDoc(); setView("search"); search(); }
     else if (el.dataset.topic !== undefined && el.dataset.topic !== "") { state.f.topic = new Set([el.dataset.topic]); setView("search"); search(); }
-    else if (el.dataset.copy) { navigator.clipboard?.writeText(location.origin + location.pathname + "#doc=" + encodeURIComponent(el.dataset.copy)); toast("הקישור הועתק"); }
-    else if (el.dataset.cite) { navigator.clipboard?.writeText(citation(byId.get(el.dataset.cite))); toast("הציטוט הועתק"); }
+    else if (el.dataset.copy) { copy(location.origin + location.pathname + "#doc=" + encodeURIComponent(el.dataset.copy), "הקישור הועתק"); }
+    else if (el.dataset.cite) { copy(citation(byId.get(el.dataset.cite)), "הציטוט הועתק"); }
     else if (el.dataset.view) { e.preventDefault(); closeDoc(); setView(el.dataset.view); }
     else if (el.dataset.dt) setDocTab(el.dataset.dt);
     else if (el.dataset.ask) { $("#q").value = el.dataset.ask; setMode("smart", false); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"}); }
@@ -654,6 +668,8 @@ function bind() {
     else if (el.dataset.persp) { state.persp = el.dataset.persp; drawPerspective(); writeHash(); }
     else if (el.dataset.suggest) { $("#q").value = el.dataset.suggest; search(); }
     else if (el.dataset.exactonly) { setMode("exact"); }
+    else if (el.dataset.tolist) { const t = $("#list"); t.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"}); t.focus({preventScroll: true}); }
+    else if (el.dataset.loadmodel) { el.disabled = true; ensureModel().then(() => search({keepPage: true, fromHistory: true})); }
     else if (el.dataset.srcf) { state.f.src = state.f.src.has(el.dataset.srcf) && state.f.src.size === 1 ? new Set() : new Set([el.dataset.srcf]); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"}); }
   });
   $("#doc-close").onclick = closeDoc;
@@ -667,7 +683,7 @@ function bind() {
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); setView("search"); $("#q").focus(); }
     if (e.key === "Escape" && !$("#drawer").hidden) $("#drawer").hidden = true;
   });
-  window.addEventListener("hashchange", () => { const {view, doc} = readHash(); search(); setView(view, false); if (doc && byId.has(doc)) openDoc(doc, false); else closeDoc(); });
+  window.addEventListener("hashchange", () => { const {view, doc} = readHash(); search(); setView(view, false); if (doc && byId.has(MOVED[doc] || doc)) openDoc(doc, false); else closeDoc(); });
   addEventListener("resize", () => { if (state.view === "insights" && state.persp !== "map") drawPerspective(); });
 }
 function exportCsv() {
@@ -680,6 +696,7 @@ function exportCsv() {
 /* ================= boot ================= */
 async function boot() {
   [D, TOPICS, STATS] = await Promise.all(["decisions", "topics", "stats"].map(f => fetch(`data/${f}.json?${REL}`).then(r => r.json())));
+  MOVED = await fetch("data/moved.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const SITE = await fetch("data/site.json?" + REL).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   if (SITE.examples?.length) EXAMPLES = SITE.examples;
   D.forEach((d, i) => { byId.set(d.id, d); idx.set(d.id, i); (d.aliases || []).forEach(a => byId.set(a, d)); });

@@ -1,6 +1,6 @@
 {
  "records_on_gov_il": 553,
- "unique": 1852,
+ "unique": 1850,
  "unique_essences": 551,
  "duplicates": [
   [
@@ -70,8 +70,8 @@
    }
   }
  ],
- "issues_coverage": 57,
- "laws_coverage": 37,
+ "issues_coverage": 58,
+ "laws_coverage": 38,
  "publisher_mismatch": 17,
  "sources": [
   {
@@ -106,7 +106,7 @@
   },
   {
    "label": "דוח שנתי",
-   "n": 1050,
+   "n": 1048,
    "url": "https://www.gov.il/he/pages/account",
    "how": "22 דוחות (2003–2025), חולקו לפרקים לפי הכותרות. בדוחות 2004–2013 הטקסט נכתב בגופן עברי ישן ופוענח מחדש. הנתונים הרשמיים לכל שנה נקראו מהדוחות, ו־595 הציטוטים שמאחוריהם נבדקו מול עמודי הדוחות"
   }

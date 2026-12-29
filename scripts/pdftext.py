@@ -72,8 +72,35 @@ def _legacy_char(ch):
     return None
 
 
-def page_lines(page, digit_fixes=None):
+def _merge(lines):
+    """PyMuPDF sometimes splits one visual line into several "lines": join them by baseline, top to bottom."""
+    merged = []
+    for chars in sorted(lines, key=lambda cs: statistics.median(c[4] for c in cs)):
+        y = statistics.median(c[4] for c in chars)
+        size = statistics.median(c[3] for c in chars)
+        if merged and abs(merged[-1][0] - y) < 0.35 * size:
+            merged[-1][1].extend(chars)
+        else:
+            merged.append([y, list(chars), size])
+    return merged
+
+
+def _by_height(chars):
+    """In a file of spreads one "line" can hold several printed lines: split it by height."""
+    parts = []
+    for c in sorted(chars, key=lambda c: c[4]):
+        if parts and c[4] - parts[-1][-1][4] < 0.35 * c[3]:
+            parts[-1].append(c)
+        else:
+            parts.append([c])
+    return parts
+
+
+def page_lines(page, digit_fixes=None, letter_fixes=None):
     raw = page.get_text("rawdict")
+    # the 2022 report is a file of spreads: every PDF page holds two report pages side by side, which must not be read across
+    W, H = page.rect.width, page.rect.height
+    spread = W / 2 if W > 1.3 * H else None
     lines = []
     # fonts that carry the legacy encoding: any span in them with 3+ decodable glyphs and no real Hebrew
     legacy_fonts = set()
@@ -83,10 +110,15 @@ def page_lines(page, digit_fixes=None):
                 cs = [c["c"] for c in sp["chars"]]
                 if sum(1 for ch in cs if _legacy_char(ch)) >= 3 and not any("\u05d0" <= ch <= "\u05ea" for ch in cs):
                     legacy_fonts.add(sp["font"])
+    # upright lines beside a little turned text: the turned text is the chapter name in the margin. A page that is mostly turned is a table.
+    turned = [sum(len(sp["chars"]) for sp in l["spans"]) * (1 if abs(l["dir"][1]) > .5 else -1) for b in raw["blocks"] for l in b.get("lines", [])]
+    margin = sum(n for n in turned if n > 0) < .2 * sum(abs(n) for n in turned)
     for b in raw["blocks"]:
         if b.get("type") != 0:
             continue
         for l in b["lines"]:
+            if margin and abs(l["dir"][1]) > .5:              # the chapter name printed along the margin
+                continue
             chars = []
             for sp in l["spans"]:
                 cs = [c["c"] for c in sp["chars"] if not c["c"].isspace()]
@@ -99,20 +131,18 @@ def page_lines(page, digit_fixes=None):
                         ch = {"(": ")", ")": "("}.get(ch, ch)   # that font draws brackets mirrored
                     if digit_fixes and ch.isdigit():
                         ch = digit_fixes.get((round(x0, 1), round(y0, 1)), ch)
+                    if letter_fixes:                            # by font too: a real space can share its origin with a letter
+                        ch = letter_fixes.get((sp["font"], round(c["origin"][0], 1), round(c["origin"][1], 1)), ch)
                     if ord(ch) < 32:
                         ch = " "                                   # legacy fonts use control codes as word spaces
                     chars.append((x0, x1, ch, sp["size"], (y0 + y1) / 2))
             if chars:
                 lines.append(chars)
-    # PyMuPDF sometimes splits one visual line into several "lines": merge by baseline.
-    merged = []
-    for chars in sorted(lines, key=lambda cs: statistics.median(c[4] for c in cs)):
-        y = statistics.median(c[4] for c in chars)
-        size = statistics.median(c[3] for c in chars)
-        if merged and abs(merged[-1][0] - y) < 0.35 * size:
-            merged[-1][1].extend(chars)
-        else:
-            merged.append([y, list(chars), size])
+    if spread:
+        halves = [[c for c in cs if (c[0] + c[1]) / 2 >= spread] for cs in lines], [[c for c in cs if (c[0] + c[1]) / 2 < spread] for cs in lines]
+        merged = [m for h in halves for m in _merge([part for cs in h if cs for part in _by_height(cs)])]
+    else:
+        merged = _merge(lines)
     out = []
     for y, chars, size in merged:
         t = _line_text([(c[0], c[1], c[2], c[3]) for c in chars]).strip()
@@ -151,10 +181,64 @@ def _gid_digit_fixes(page, broken):
     return fixes
 
 
+def _letter_offsets(doc):
+    """Most opinions of 2004-2012 were made with fonts that name no code for the final letters (ם ן ך ף ץ), so these came
+    out as control codes or signs ("שופטי#") and were lost. The glyph ids are still in alphabet order, so a font whose
+    known letters all sit at one distance from their glyph id tells which letter every other glyph is.
+    Returns {font: glyph id of א} for the fonts that need it."""
+    from collections import Counter, defaultdict
+    seen = defaultdict(Counter)
+    for page in doc:
+        for sp in page.get_texttrace():
+            for ch in sp["chars"]:
+                seen[sp["font"]][(ch[0], ch[1])] += 1
+    out = {}
+    for font, m in seen.items():
+        off = Counter()
+        for (u, g), n in m.items():
+            if 0x5D0 <= u <= 0x5EA:
+                off[g - (u - 0x5D0)] += n
+        if not off:
+            continue
+        k, n = off.most_common(1)[0]
+        letters = {u for (u, g) in m if 0x5D0 <= u <= 0x5EA and g - (u - 0x5D0) == k}
+        lost = any(k <= g <= k + 26 and u == 0xFFFD for (u, g) in m)       # only glyphs without a code: other fonts keep digits there
+        if lost and len(letters) >= 5 and n > .97 * sum(off.values()):
+            out[font] = k
+    return out
+
+
+def _letter_fixes(page, offsets):
+    fixes = {}
+    for sp in page.get_texttrace():
+        k = offsets.get(sp["font"])
+        if k is None:
+            continue
+        for ch in sp["chars"]:
+            if ch[0] != 0xFFFD:
+                continue
+            at = (sp["font"], round(ch[2][0], 1), round(ch[2][1], 1))
+            if k <= ch[1] <= k + 26:
+                fixes[at] = chr(0x5D0 + ch[1] - k)
+            elif 3 <= ch[1] <= 97:          # the same fonts keep ASCII in its standard order
+                fixes[at] = chr(ch[1] + 29)
+    return fixes
+
+
+def _fix_brackets(lines):
+    """some files store brackets as they are drawn, which in right-to-left text reads ")כך(": turn a whole page when most pairs are so"""
+    t = "\n".join(x[2] for x in lines)
+    if len(re.findall(r"\)[^()\n]{1,80}\(", t)) <= len(re.findall(r"\([^()\n]{1,80}\)", t)):
+        return lines
+    return [(y, size, "".join({"(": ")", ")": "("}.get(ch, ch) for ch in x) if HEB.search(x) else x) for y, size, x in lines]
+
+
 def pdf_lines(path):
     doc = pymupdf.open(path)
     broken = _broken_digit_fonts(doc)
+    offsets = _letter_offsets(doc)
     pages = []
     for p in doc:
-        pages.append(page_lines(p, _gid_digit_fixes(p, broken) if broken else None))
+        pages.append(_fix_brackets(page_lines(p, _gid_digit_fixes(p, broken) if broken else None,
+                                              _letter_fixes(p, offsets) if offsets else None)))
     return pages, doc.page_count

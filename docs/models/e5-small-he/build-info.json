@@ -1,8 +1,8 @@
 {
  "model": "intfloat/multilingual-e5-small (trimmed vocab, int8)",
- "vocab": 35259,
+ "vocab": 35246,
  "dim": 384,
- "passages": 21079,
- "parity_min": 0.9851112365722656,
- "parity_mean": 0.9894434213638306
+ "passages": 21029,
+ "parity_min": 0.9856826066970825,
+ "parity_mean": 0.9895926713943481
 }

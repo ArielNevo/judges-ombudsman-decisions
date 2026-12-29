@@ -638,3 +638,22 @@ main:focus{outline:none}
 .qa blockquote a,.ck blockquote a{display:block;font-size:.84rem;margin-top:2px}
 .qa-caveat{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.qa-see{font-size:.92rem}
 @media (max-width:760px){.checkup{padding:16px}.checkup label{padding:9px 2px}.qa>div,.qa summary{padding-inline:14px}}
+
+/* research: statutes, comparison, table */
+#research{display:grid;gap:18px;padding-top:12px;min-width:0}#research>*{min-width:0}#research>.quick{margin:0}
+.rs-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.rs-bar label{display:grid;gap:4px;font-size:.84rem;color:var(--ink-2);min-width:0;flex:0 1 auto}
+.rs-bar select,.rs-bar input{font:inherit;font-size:.95rem;border:1px solid var(--muted);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);max-width:min(100%,340px);min-width:0}#rs-law,#rs-add{max-width:100%;width:min(560px,86vw)}
+.rs-bar .btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}.rs-bar p{margin:0;align-self:center}
+.rs-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}.rs-card h3{margin:0 0 6px}.rs-card h4{margin:14px 0 6px}.rs-card>p{margin:6px 0}
+.rs-secs{list-style:none;margin:0;padding:0;display:grid;gap:4px}.rs-secs button{display:grid;grid-template-columns:8.5em 1fr 3em;gap:10px;align-items:center;width:100%;border:0;background:none;padding:6px 8px;border-radius:8px;text-align:start;color:var(--ink);min-height:32px}
+.rs-secs button:hover{background:var(--paper-2)}.rs-secs button[aria-pressed=true]{outline:2px solid var(--ink);background:var(--paper-2)}.rs-secs i{height:12px;border-radius:0 4px 4px 0;background:var(--teal);justify-self:start}[dir=rtl] .rs-secs i{border-radius:4px 0 0 4px}
+.rs-docs{margin:0;padding-inline-start:26px}.rs-docs li{margin:0 0 10px;overflow-wrap:anywhere}.rs-docs small{display:block;color:var(--ink-2)}.rs-near{margin:0;padding-inline-start:20px}.rs-near li{margin:5px 0}
+.rs-pick{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rs-pick button{width:100%;text-align:start;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;color:var(--ink)}#rs-found:empty{display:none}
+.tscroll{position:relative;overflow-x:auto;border-radius:16px}.rs-cmp{min-width:640px}.rs-cmp thead th{font-size:.95rem;min-width:200px}.rs-cmp thead th:first-child,.rs-cmp tbody th{min-width:7em;width:9em}.rs-cmp thead .link{display:block;margin-top:4px;font-weight:400}.rs-t td{min-width:5.5em}.rs-t .c-title{min-width:16em}.rs-t .c-summary,.rs-t .c-laws,.rs-t .c-issues{min-width:18em}.rs-t .c-date,.rs-t .c-no,.rs-t .c-gov{white-space:nowrap}
+.rs-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}.rs-chips li{border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:.86rem}.rs-chips .all{background:color-mix(in srgb,var(--teal) 18%,var(--card));border-color:var(--teal)}
+.rs-cols{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;min-width:0}.rs-cols legend{font-weight:700;padding:0 6px}.rs-cols label{display:inline-flex;gap:6px;align-items:center;min-height:28px;font-size:.92rem;cursor:pointer}
+@media (max-width:760px){.rs-card{padding:14px}.rs-secs button{grid-template-columns:6.5em 1fr 2.4em;min-height:40px}.rs-bar[role=group]{display:grid;grid-template-columns:1fr 1fr}.rs-bar select{max-width:100%;width:100%}.rs-cols label{min-height:40px}}
+@media print{.rs-bar,.rs-cols{display:none}}
+/* the menu has eight items: closer together on a laptop, a row of their own on a tablet */
+@media (min-width:1181px) and (max-width:1400px){.nav{flex-wrap:nowrap;gap:0}.nav button{padding:8px 9px;font-size:.9rem;white-space:nowrap}}
+@media (min-width:761px) and (max-width:1180px){.top-in{height:auto;flex-wrap:wrap;padding:10px 22px}.nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto}.nav button{white-space:nowrap}}

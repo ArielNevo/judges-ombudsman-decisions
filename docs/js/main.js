@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=17";
-import {Semantic, sentences} from "./semantic.js?v=17";
-import {smartSearch, passage} from "./rank.js?v=17";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=17";
-import {renderOfficial} from "./official.js?v=17";
-const REL = "v=17";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=18";
+import {Semantic, sentences} from "./semantic.js?v=18";
+import {smartSearch, passage} from "./rank.js?v=18";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=18";
+import {renderOfficial} from "./official.js?v=18";
+const REL = "v=18";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -152,6 +152,7 @@ async function search({keepPage = false, fromHistory = false} = {}) {
   writeHash(); renderSaved();
   await renderTurn(me);
   if (state.view === "insights") drawPerspective();
+  if (state.view === "research" && RS) RS.then(m => m.refresh(), () => {});
 }
 
 async function ensureModel() {
@@ -336,7 +337,8 @@ function openDoc(id, push = true, focusSimilar = false) {
     <span>${esc(doc.commissioner)}</span>${doc.case && doc.source !== "reports" ? `<span class="num">${({book: "פרק", opinions: "חוות דעת", commissioner: "עמדה"})[doc.source] || "תיק"} ${esc(doc.case)}</span>` : ""}${doc.source === "book" ? `<span>עמ' ${doc.page} בספר</span>` : doc.source === "reports" ? "" : `<span class="num muted">gov.il: ${esc(doc.id.replace(/^(auth|op|pos)-/, ""))}</span>`}${doc.pages ? `<span>${doc.pages} עמ'</span>` : ""}${doc.crumb ? `<span class="crumb">${esc(doc.crumb)}</span>` : ""}`;
   $("#doc-actions").innerHTML = (doc.file ? `<a href="${esc(doc.file)}" target="_blank" rel="noopener">פתיחת ${doc.ext.toUpperCase()}</a><a href="${esc(doc.file)}" download>הורדה</a>` : "")
     + (doc.gov ? `<a href="${esc(doc.gov)}" target="_blank" rel="noopener">המקור ב־gov.il</a>` : "")
-    + `<button type="button" data-cite="${esc(doc.id)}">העתקת ציטוט</button><button type="button" data-copy="${esc(doc.id)}">העתקת קישור</button>`;
+    + `<button type="button" data-cite="${esc(doc.id)}">העתקת ציטוט</button><button type="button" data-copy="${esc(doc.id)}">העתקת קישור</button>`
+    + (cmp.includes(doc.id) ? OPEN_CMP : `<button type="button" data-compare="${esc(doc.id)}">הוספה להשוואה</button>`);
   $("#doc-summary").innerHTML = doc.summary ? `<b>${doc.sk === "פתיחה" ? "פסקת הפתיחה" : "תקציר"}</b>${highlight(doc.summary, re)}` : "";
   const txt = texts.state === "ready" ? TEXT[doc.id] || "" : TEXT[doc.id];
   if (txt === undefined) ensureTexts();
@@ -470,6 +472,7 @@ function setView(v, push = true) {
     if (v === "insights") { drawPerspective(); if (!$("#official").childElementCount) renderOfficial($("#official"), REL).catch(e => console.error(e)); }
     if (v === "quality") renderQuality();
     if (v === "answers") renderAnswers().then(() => { if (state.answer) showAnswer(); });
+    if (v === "research") renderResearch();
     if (v === "about") playLogo();
     observeReveal();
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
@@ -556,7 +559,8 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 7:</b> לשונית "שאלות ותשובות": 96 תשובות שנכתבו מראש, לכל משפט ציטוט שפותח את המסמך במקום המצוטט; שאלון קצר "האם הפנייה מתאימה לנציבות?". כשיש שאלה מוכנה בנושא קרוב לחיפוש, היא מוצעת מתחת למסמכים. התשובות אינן חלק מהחיפוש, וסדר התוצאות לא השתנה.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 8:</b> לשונית "מחקר": עמוד לכל אחד מ־40 חוקים, תקנות וכללים, עם המסמכים שמזכירים אותו והסעיפים שהם מצטטים; השוואה בין שניים או שלושה מסמכים; וטבלה שבוחרים את שורותיה ועמודותיה ומורידים ל־Excel. הכלים אינם משנים את החיפוש.</li>
+      <li><b>דצמבר 2026 · גרסה 7:</b> לשונית "שאלות ותשובות": 96 תשובות שנכתבו מראש, לכל משפט ציטוט שפותח את המסמך במקום המצוטט; שאלון קצר "האם הפנייה מתאימה לנציבות?". כשיש שאלה מוכנה בנושא קרוב לחיפוש, היא מוצעת מתחת למסמכים. התשובות אינן חלק מהחיפוש, וסדר התוצאות לא השתנה.</li>
       <li><b>דצמבר 2026 · גרסה 6:</b> כפתור "חזרה" סוגר מסמך פתוח ומחזיר לחיפוש הקודם; אפשר לשמור חיפושים במכשיר; סינון לפי סוג מסמך בלחיצה אחת, וסינון בחיפוש החכם מביא יותר מסמכים מהסוג שנבחר; תיקוני נגישות והצהרת נגישות; הגופנים נטענים מהאתר עצמו. סדר התוצאות לא השתנה.</li>
       <li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. חיפוש שנשלח לפני שהעמוד סיים להיטען אינו הולך לאיבוד. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
       <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
@@ -715,6 +719,7 @@ function hashFor(docId) {
   if (state.view !== "search") p.set("view", state.view);
   if (state.view === "insights" && state.persp !== "map") p.set("p", state.persp);
   if (state.view === "answers" && state.answer) p.set("a", state.answer);
+  if (state.view === "research" && state.rs) p.set("r", state.rs);
   if (docId) p.set("doc", docId);
   return p.toString();
 }
@@ -729,6 +734,7 @@ function readHash() {
   state.persp = PERSPECTIVES.some(x => x.id === p.get("p")) ? p.get("p") : "map";
   state.view = p.get("view") || "search"; if (!document.getElementById("view-" + state.view)) state.view = "search";
   state.answer = /^[a-z]-\d+$/.test(p.get("a") || "") ? p.get("a") : "";
+  state.rs = p.get("r") || "";
   return {view: state.view, doc: p.get("doc")};
 }
 function setMode(m, run = true) {
@@ -777,7 +783,7 @@ function bind() {
   $(".dyk").addEventListener("pointerenter", () => clearTimeout(dykTimer));
   $(".dyk").addEventListener("pointerleave", () => { dykTimer = setTimeout(() => dyk(1), 5000); });
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel],[data-quick],[data-saved],[data-unsave],[data-answer],[data-qafor],[data-copyanswer],[data-checkup],[data-ckreset]");
+    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel],[data-quick],[data-saved],[data-unsave],[data-answer],[data-qafor],[data-copyanswer],[data-checkup],[data-ckreset],[data-compare],[data-opencompare]");
     if (!el) return;
     if (el.dataset.quote) { e.preventDefault(); openQuote(el.dataset.open, el.dataset.quote); }
     else if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
@@ -787,6 +793,8 @@ function bind() {
     else if (el.dataset.checkup) { state.answer = ""; setView("answers"); setTimeout(() => $("#checkup").scrollIntoView(), 350); }
     else if (el.dataset.ckreset) { picked.length = 0; renderCheckup(); $("#checkup-result").innerHTML = ""; $("#checkup-form input").focus(); }
     else if (el.dataset.quick !== undefined) { const v = el.dataset.quick; state.f.src = new Set(v ? [v] : []); search().then(() => { if (document.activeElement === document.body) $$("#quick button").find(b => b.dataset.quick === v)?.focus({preventScroll: true}); }); }
+    else if (el.dataset.compare) { addToCompare(el.dataset.compare); el.outerHTML = OPEN_CMP; $("#doc-actions [data-opencompare]")?.focus(); }
+    else if (el.dataset.opencompare) { closeDoc(); state.rs = new URLSearchParams({tool: "compare", ids: cmp.join(",")}).toString(); setView("research"); }
     else if (el.dataset.saved) { const s = savedList()[+el.dataset.saved]; if (s) location.hash = s.h; }
     else if (el.dataset.unsave) { const l = savedList(); l.splice(+el.dataset.unsave, 1); store(l); renderSaved(); }
     else if (el.dataset.add) { state.f[el.dataset.add] = new Set([...state.f[el.dataset.add], el.dataset.v]); closeDoc(); setView("search", false); search(); }
@@ -835,8 +843,26 @@ function bind() {
 function exportCsv() {
   const rows = [["מזהה", "מספר תיק", "תאריך", "כותרת", "ערכאה", "תוצאה", "נציב", "סוגיות", "נושא", "קישור"]];
   for (const d of last.list) { const x = D[d]; rows.push([x.id, x.case, x.date, x.title, x.court, x.outcome, x.commissioner, x.issues.join("; "), shortLabel(TOPICS[x.topic]?.label), x.gov]); }
-  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/^(?=\s*[=+\-@])/, "'").replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "decisions-search.csv"; a.click();
+}
+
+/* ---- tools for lawyers and researchers: a file of their own, loaded when the view is opened ---- */
+let RS = null, cmp = [];             // cmp: up to three documents chosen for comparison, in the page only
+const OPEN_CMP = `<button type="button" data-opencompare="1">פתיחת ההשוואה</button>`;
+const idsIn = p => (new URLSearchParams(p).get("ids") || "").split(",").filter(Boolean);
+function addToCompare(id) {
+  cmp = [...new Set([...(cmp.length ? cmp : idsIn(state.rs)), id])].slice(-3);
+  toast(cmp.length === 1 ? "נבחר מסמך אחד להשוואה. אפשר להוסיף עוד שניים" : `נבחרו ${cmp.length} מסמכים להשוואה`);
+}
+async function renderResearch() {
+  RS ??= import("./research.js?" + REL).then(async m => {
+    await m.start({data, D, byId, moved: MOVED, esc, fmtDate, copy, topic: d => d.topic == null ? "" : shortLabel(TOPICS[d.topic]?.label),
+      found: () => ({q: state.q, ids: last.list.map(i => D[i].id)}), address: p => { state.rs = p; cmp = idsIn(p); writeHash(); }});
+    return m;
+  });
+  try { (await RS).show(state.rs); }
+  catch (e) { console.warn("the research tools did not load", e); RS = null; $("#research").innerHTML = `<p class="notice" role="alert">הכלים לא נטענו, כנראה בגלל תקלה זמנית ברשת. <button type="button" class="link" data-view="research">ניסיון נוסף</button></p>`; }
 }
 
 /* ================= boot ================= */

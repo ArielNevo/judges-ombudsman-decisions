@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="js/release.js?v=17"></script>
+<script src="js/release.js?v=18"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>שאלו את הנציבות · מאגר ההחלטות וחוות הדעת של נציבות תלונות הציבור על שופטים</title>
 <meta name="description" content="כ־1,850 מסמכים ופרקים של נציבות תלונות הציבור על שופטים: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות ו־22 הדוחות השנתיים. חיפוש חכם בשפה חופשית שרץ בדפדפן, סינון, מפות ותובנות. פרויקט של יחידת ה־CDO במשרד המשפטים.">
@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0b1230">
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -40,6 +40,7 @@
       <button data-view="answers">שאלות ותשובות</button>
       <button data-view="insights">מפות ותובנות</button>
       <button data-view="topics">נושאים</button>
+      <button data-view="research">מחקר</button>
       <button data-view="commission">על הנציבות</button>
       <button data-view="about">אודות</button>
       <button data-view="quality">איכות הנתונים</button>
@@ -180,6 +181,18 @@
     </div>
     <p id="qa-count" class="muted small" aria-live="polite"></p>
     <div id="qa-list"></div>
+  </div>
+</section>
+
+<!-- ======================= RESEARCH ======================= -->
+<section id="view-research" class="view" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">מחקר</span>
+      <h2 id="rs-title">עמוד לכל חוק</h2>
+      <p id="rs-lede"></p>
+    </div>
+    <div id="research"><p class="muted">נטען…</p></div>
   </div>
 </section>
 
@@ -499,7 +512,7 @@
           <li><b>סינון מתקדם.</b> שנים, ערכאה, תוצאה, נציב, סוגיה, חקיקה ונושא, וגם הגדרות החיפוש עצמו (סבילות לשגיאות הקלדה, חיפוש בכותרת בלבד).</li>
           <li><b>מילה נדירה.</b> אם מילה מופיעה בפחות מ־15 מסמכים, נבדק גם הטקסט המלא בתוך מילים ארוכות יותר, למקרה שהמילים הודבקו זו לזו בקובץ המקורי.</li>
           <li><b>בתוך מסמך.</b> בחלון המסמך יש שורת חיפוש עם ספירת הופעות ומעבר ביניהן ב־Enter.</li>
-          <li><b>שיתוף ושמירה.</b> הקישור בשורת הכתובת שומר את החיפוש, הסינון והמסמך הפתוח. הכפתור "שמירת החיפוש" שומר אותו ברשימה קבועה, במכשיר הזה בלבד. אפשר גם לייצא את התוצאות לקובץ CSV.</li>
+          <li><b>שיתוף ושמירה.</b> הקישור בשורת הכתובת שומר את החיפוש, הסינון והמסמך הפתוח. הכפתור "שמירת החיפוש" שומר אותו ברשימה קבועה, במכשיר הזה בלבד. אפשר גם לייצא את התוצאות לקובץ CSV, ובלשונית <a href="#view=research" data-view="research">מחקר</a> לבחור אילו עמודות ייכנסו לטבלה.</li>
           <li><b>חזרה.</b> כפתור "חזרה" של הדפדפן סוגר מסמך פתוח ומחזיר לחיפוש הקודם.</li>
         </ul>
       </section>
@@ -557,6 +570,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=17"></script>
+<script type="module" src="js/main.js?v=18"></script>
 </body>
 </html>

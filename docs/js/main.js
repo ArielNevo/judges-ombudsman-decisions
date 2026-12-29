@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=16";
-import {Semantic, sentences} from "./semantic.js?v=16";
-import {smartSearch, passage} from "./rank.js?v=16";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=16";
-import {renderOfficial} from "./official.js?v=16";
-const REL = "v=16";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=17";
+import {Semantic, sentences} from "./semantic.js?v=17";
+import {smartSearch, passage} from "./rank.js?v=17";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=17";
+import {renderOfficial} from "./official.js?v=17";
+const REL = "v=17";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -218,7 +218,8 @@ async function renderTurn(me) {
   box.innerHTML = `<div class="turn"><div class="bubble-user"><div>${esc(q)}</div></div>
     <div class="answer"><div class="answer-head"><span class="orb" aria-hidden="true">✦</span><b>${head}</b>
       <span class="tag">${!smart ? "חיפוש מילים" : SEM.state === "ready" ? "חיפוש לפי משמעות + מילים" : "חיפוש מילים"}</span></div>${exactLine}
-    <div id="picks">${n ? `<div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>` : ""}</div>${near}${all}${formsLine()}</div></div>`;
+    <div id="picks">${n ? `<div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>` : ""}</div>${near}${all}<div id="offer" class="offer"></div>${formsLine()}</div></div>`;
+  offerAnswers(me).catch(e => console.warn(e));
   if (!n) return;
   const picks = await pickSentences(me, top, re); if (!picks || me !== run) return;
   $("#picks").innerHTML = picks.length ? `<p class="picks-head">${smart ? "המשפטים הקרובים ביותר לשאלה, מתוך המסמכים:" : "המילים במסמכים:"}</p>
@@ -372,10 +373,10 @@ function showFind(scroll = true) {
   docCur.marks.forEach((m, j) => m.classList.toggle("cur", j === docCur.i));
   if (n && scroll) setTimeout(() => docCur.marks[docCur.i].scrollIntoView({block: "center", behavior: reduce ? "auto" : "smooth"}), 60);
 }
-function findInDoc(q) {
+function findInDoc(q, at) {
   const doc = docCur.doc; if (!doc) return;
   const txt = TEXT[doc.id] || "";
-  const re = q ? new RegExp(reEsc(normalize(q).replace(/["']/g, "")), "giu") : hlRegex(last.hl);
+  const re = at || q ? at || new RegExp(reEsc(normalize(q).replace(/["']/g, "")), "giu") : hlRegex(last.hl);
   $("#doc-text").innerHTML = `<div class="warn">הטקסט חולץ אוטומטית מהקובץ. במסמכים ישנים ספרות עלולות להשתבש בגלל הגופן בקובץ המקורי; הנוסח המחייב הוא המסמך המקורי.</div>${highlight(txt, re)}`;
   setDocTab("text"); collectMarks();
 }
@@ -393,6 +394,73 @@ function citation(doc) {
   return `נציבות תלונות הציבור על שופטים, ${kind}${no}, "${doc.title}"${when ? ` (${when})` : ""}. ${doc.gov || location.origin + location.pathname + "#doc=" + doc.id}`;
 }
 
+/* ================= prepared answers ================= */
+/* Loaded only when needed. They are offered under the search results and never change them. */
+let ANS = null, ansWait = null;
+const picked = [];                   // the questionnaire: what was chosen, in the page only
+async function ensureAnswers() {
+  if (ANS) return ANS;
+  return ansWait ??= (async () => {
+    try {
+      const [{Answers}, file] = await Promise.all([import("./answers.js?" + REL), data("answers")]);
+      ANS = new Answers(file);
+      fetch(`data/answers.i8?${REL}`).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) ANS.setVectors(b); }).catch(() => {});
+      return ANS;
+    } catch (e) { console.warn("the prepared answers did not load", e); ansWait = null; return null; }
+  })();
+}
+async function offerAnswers(me) {
+  const q = last.q, exact = last.exact && exactSyntax(q), A = !q || exact ? null : await ensureAnswers(); if (!A || me !== run) return;
+  let qv = null; if (last.smart && SEM.state === "ready") try { qv = await SEM.one(q, "query: "); } catch { /* by words */ }
+  const box = $("#offer"); if (me !== run || !box) return;
+  const l = A.offer(q, qv);
+  box.innerHTML = l.length ? `<b>שאלות עם תשובה מוכנה, בנושא קרוב:</b><ul>${l.map(a => `<li><a href="#view=answers&amp;a=${esc(a.id)}" data-answer="${esc(a.id)}">${esc(a.q)}</a></li>`).join("")}</ul><small>התשובות נכתבו מראש בסיוע מודל שפה, עם ציטוטים, ולא אושרו בידי הנציבות.</small>` : "";
+}
+const cited = c => { const d = byId.get(c.u); return d ? `<blockquote>"${esc(c.q)}"<a href="#doc=${encodeURIComponent(d.id)}" data-open="${esc(d.id)}" data-quote="${esc(c.q)}">${esc([d.src_label, d.source === "reports" ? d.crumb?.split(" · ")[0].replace(/^דין וחשבון שנתי /, "") : d.year].filter(Boolean).join(" "))}: ${esc(d.source === "reports" ? d.title.split(" · ")[0] : d.title)}</a></blockquote>` : ""; };
+const answerBody = a => `<p class="qa-short">${esc(a.short)}</p><ul class="qa-steps">${a.answer.map(x => `<li><p>${esc(x.t)}</p>${x.c.map(cited).join("")}</li>`).join("")}</ul>
+  ${a.caveat.length ? `<div class="qa-caveat"><b>כדאי לדעת</b>${a.caveat.map(x => `<p>${esc(x.t)}</p>${x.c.map(cited).join("")}`).join("")}</div>` : ""}
+  ${a.see.length ? `<p class="qa-see"><b>לקריאה נוספת:</b> ${a.see.map(u => byId.get(u)).filter(Boolean).map(d => `<a href="#doc=${encodeURIComponent(d.id)}" data-open="${esc(d.id)}">${esc(d.title)}</a>`).join(" · ")}</p>` : ""}
+  <div class="row-actions"><button type="button" data-ask="${esc(a.q)}">חיפוש השאלה במאגר</button><button type="button" data-copyanswer="${esc(a.id)}">העתקת קישור לתשובה</button></div>`;
+async function renderAnswers() {
+  const A = await ensureAnswers(), box = $("#qa-list");
+  if (!A) { box.innerHTML = `<div class="notice">התשובות לא נטענו. <button type="button" class="link" data-view="answers">ניסיון נוסף</button></div>`; return; }
+  const q = $("#qa-q").value.trim(), who = state.qaFor || "", found = q ? A.find(q) : A.qa, l = found.filter(a => !who || a.for === who);
+  const n = k => found.filter(a => !k || a.for === k).length;
+  $("#qa-for").innerHTML = [["", "כל השאלות"], ["public", "למי ששוקל להגיש תלונה"], ["staff", "כללים להתנהגות שופטים ולעבודת הנציבות"]].map(([k, t]) => `<button type="button" data-qafor="${k}" aria-pressed="${who === k}">${t} <span class="num">${n(k)}</span></button>`).join("");
+  $("#qa-count").textContent = l.length ? (q ? `${l.length === 1 ? "שאלה אחת" : l.length + " שאלות"} לחיפוש "${q}"` : "") : "אין שאלה מוכנה בנושא הזה. אפשר לחפש אותו במסמכים, בלשונית החיפוש.";
+  const item = a => `<details class="qa" id="qa-${esc(a.id)}" data-qa="${esc(a.id)}"${a.id === state.answer ? " open" : ""}><summary>${esc(a.q)}</summary><div>${a.id === state.answer ? answerBody(a) : ""}</div></details>`;
+  box.innerHTML = q ? l.map(item).join("") : A.groups.map(([g, t]) => { const x = l.filter(a => a.g === g); return x.length ? `<h3>${esc(t)}</h3>${x.map(item).join("")}` : ""; }).join("");
+  if (!$("#checkup-form").childElementCount) renderCheckup();
+}
+/** an answer has an address of its own */
+async function openAnswer(id) {
+  state.answer = id; state.qaFor = ""; $("#qa-q").value = "";
+  if (state.view !== "answers") { closeDoc(); setView("answers"); } else writeHash();
+  await renderAnswers(); showAnswer();
+}
+const measureBar = () => document.documentElement.style.setProperty("--bar", Math.round($("header").getBoundingClientRect().height) + "px");
+measureBar(); addEventListener("resize", measureBar); document.fonts?.ready.then(measureBar);
+function showAnswer() { const el = document.getElementById("qa-" + state.answer); if (el) setTimeout(() => { el.scrollIntoView({block: "start", behavior: "auto"}); $("summary", el).focus({preventScroll: true}); }, 80); }
+/** the document of a quote, at the quote */
+async function openQuote(id, quote) {
+  openDoc(id); const {quoteRe} = await import("./answers.js?" + REL); await ensureTexts();
+  if (!$("#doc").open || docCur.doc.id !== (MOVED[id] || id)) return;
+  if (docCur.waiting) openDoc(id, false);
+  const re = new RegExp(`(${quoteRe(quote).source})`, "giu");
+  if (re.test(TEXT[docCur.doc.id] || "")) { re.lastIndex = 0; findInDoc("", re); }
+}
+function renderCheckup() {
+  $("#checkup-form").innerHTML = ANS.check.map((s, i) => `<fieldset><legend>${i + 1}. ${esc(s.q)}</legend>${s.o.map((o, j) => `<label><input type="radio" name="ck${i}" value="${j}"${picked[i] === j ? " checked" : ""}> <span>${esc(o.t)}</span></label>`).join("")}</fieldset>`).join("");
+}
+async function checkupResult() {
+  const {verdict} = await import("./answers.js?" + REL), S = ANS.check, sel = S.map((s, i) => s.o[picked[i]]), left = sel.filter(x => !x).length, box = $("#checkup-result");
+  if (left) { box.innerHTML = `<p class="muted small">${left === 1 ? "נשארה שאלה אחת" : `נשארו ${left} שאלות`}</p>`; return; }
+  const v = verdict(sel), show = sel.filter(o => o.v !== "ok"), rows = show.length ? show : sel;
+  box.innerHTML = `<div class="ck ${v.k}"><h4>${v.t}</h4><ul>${rows.map(o => `<li><p>${esc(o.why)}</p>${cited(o.c)}</li>`).join("")}</ul>
+    <p>זו הכוונה כללית לפי נוסח החוק כפי שהודפס בדוח לשנת 2022, והיא לא מחליפה את שיקול הדעת של הנציבות: רק היא מחליטה אם לברר תלונה, ואם התלונה מוצדקת.</p>
+    <p><a class="btn" href="https://www.gov.il/he/service/complaint_against_judge" target="_blank" rel="noopener">לדף השירות הרשמי ב־gov.il ←</a> <button type="button" class="link" data-ckreset="1">התחלה מחדש</button></p></div>`;
+}
+
 /* ================= views ================= */
 function setView(v, push = true) {
   state.view = v;
@@ -401,6 +469,7 @@ function setView(v, push = true) {
     $$(".view").forEach(s => s.hidden = s.id !== "view-" + v);
     if (v === "insights") { drawPerspective(); if (!$("#official").childElementCount) renderOfficial($("#official"), REL).catch(e => console.error(e)); }
     if (v === "quality") renderQuality();
+    if (v === "answers") renderAnswers().then(() => { if (state.answer) showAnswer(); });
     if (v === "about") playLogo();
     observeReveal();
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
@@ -487,7 +556,8 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 6:</b> כפתור "חזרה" סוגר מסמך פתוח ומחזיר לחיפוש הקודם; אפשר לשמור חיפושים במכשיר; סינון לפי סוג מסמך בלחיצה אחת, וסינון בחיפוש החכם מביא יותר מסמכים מהסוג שנבחר; תיקוני נגישות והצהרת נגישות; הגופנים נטענים מהאתר עצמו. סדר התוצאות לא השתנה.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 7:</b> לשונית "שאלות ותשובות": 96 תשובות שנכתבו מראש, לכל משפט ציטוט שפותח את המסמך במקום המצוטט; שאלון קצר "האם הפנייה מתאימה לנציבות?". כשיש שאלה מוכנה בנושא קרוב לחיפוש, היא מוצעת מתחת למסמכים. התשובות אינן חלק מהחיפוש, וסדר התוצאות לא השתנה.</li>
+      <li><b>דצמבר 2026 · גרסה 6:</b> כפתור "חזרה" סוגר מסמך פתוח ומחזיר לחיפוש הקודם; אפשר לשמור חיפושים במכשיר; סינון לפי סוג מסמך בלחיצה אחת, וסינון בחיפוש החכם מביא יותר מסמכים מהסוג שנבחר; תיקוני נגישות והצהרת נגישות; הגופנים נטענים מהאתר עצמו. סדר התוצאות לא השתנה.</li>
       <li><b>דצמבר 2026 · גרסה 5:</b> תיקונים בעקבות פניות. חיפוש שנשלח לפני שהעמוד סיים להיטען אינו הולך לאיבוד. רוב חוות הדעת ועמדות הנציב היו חסרות אותיות סופיות (ם, ן, ך, ף, ץ) בגלל גופן פגום בקבצים, והושלמו; דוח 2022 ושמות הפרקים שבשולי הדוחות נקראו מחדש; החיפוש מוצא גם מילים קרובות (סלולארי, נייד) ומילים עם קידומת; מתחת לתשובה יש קישורים למסמכים ולרשימה המלאה; ואם מודל השפה לא נטען, החיפוש ממשיך לפי מילים.</li><li><b>דצמבר 2026 · גרסה 4:</b> חיפוש מילים מוצא יחיד, רבים ונסמך גם כשסיומת המילה מתחלפת. למשל, "תלונה" ו"תלונות" מוצאות אותם מסמכים.</li><li><b>דצמבר 2026 · גרסה 3:</b> ארבעה מקורות נוספים (החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות לפי פרקים); חיפוש מילים מדויקות עם צורות ונטיות ועם הופעות בתוך מילים; חיפוש בתוך מסמך פתוח; תיקון מילים שהודבקו בחילוץ מ־PDF.</li>
       <li><b>דצמבר 2026 · גרסה 2:</b> חיפוש חכם במודל שפה מקומי; שחזור טקסט משופר; איחוד כפילויות; תיקון שיוך נציבים; 71 תוצאות ו־52 ערכאות סווגו בקריאה פרטנית של מודל שפה; מפות ותובנות; דף זה.</li>
       <li><b>דצמבר 2026 · גרסה 1:</b> המאגר הראשון: 553 רשומות, חיפוש מילולי, נושאים ומפת קשרים.</li></ul>`;
@@ -644,6 +714,7 @@ function hashFor(docId) {
   if (state.sort !== "rel") p.set("sort", state.sort);
   if (state.view !== "search") p.set("view", state.view);
   if (state.view === "insights" && state.persp !== "map") p.set("p", state.persp);
+  if (state.view === "answers" && state.answer) p.set("a", state.answer);
   if (docId) p.set("doc", docId);
   return p.toString();
 }
@@ -657,6 +728,7 @@ function readHash() {
   $("#opt-sort").value = p.get("sort") || "rel";
   state.persp = PERSPECTIVES.some(x => x.id === p.get("p")) ? p.get("p") : "map";
   state.view = p.get("view") || "search"; if (!document.getElementById("view-" + state.view)) state.view = "search";
+  state.answer = /^[a-z]-\d+$/.test(p.get("a") || "") ? p.get("a") : "";
   return {view: state.view, doc: p.get("doc")};
 }
 function setMode(m, run = true) {
@@ -705,9 +777,15 @@ function bind() {
   $(".dyk").addEventListener("pointerenter", () => clearTimeout(dykTimer));
   $(".dyk").addEventListener("pointerleave", () => { dykTimer = setTimeout(() => dyk(1), 5000); });
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel],[data-quick],[data-saved],[data-unsave]");
+    const el = e.target.closest("[data-open],[data-add],[data-rm],[data-q],[data-topic],[data-copy],[data-cite],[data-view],[data-dt],[data-ask],[data-hist],[data-dyk],[data-persp],[data-suggest],[data-exactonly],[data-srcf],[data-tolist],[data-loadmodel],[data-quick],[data-saved],[data-unsave],[data-answer],[data-qafor],[data-copyanswer],[data-checkup],[data-ckreset]");
     if (!el) return;
-    if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
+    if (el.dataset.quote) { e.preventDefault(); openQuote(el.dataset.open, el.dataset.quote); }
+    else if (el.dataset.open) { e.preventDefault(); openDoc(el.dataset.open, true, !!el.dataset.similar); }
+    else if (el.dataset.answer) { e.preventDefault(); openAnswer(el.dataset.answer); }
+    else if (el.dataset.qafor !== undefined) { state.qaFor = el.dataset.qafor; renderAnswers().then(() => $$("#qa-for button").find(b => b.dataset.qafor === state.qaFor)?.focus()); }
+    else if (el.dataset.copyanswer) copy(location.origin + location.pathname + "#view=answers&a=" + el.dataset.copyanswer, "הקישור הועתק");
+    else if (el.dataset.checkup) { state.answer = ""; setView("answers"); setTimeout(() => $("#checkup").scrollIntoView(), 350); }
+    else if (el.dataset.ckreset) { picked.length = 0; renderCheckup(); $("#checkup-result").innerHTML = ""; $("#checkup-form input").focus(); }
     else if (el.dataset.quick !== undefined) { const v = el.dataset.quick; state.f.src = new Set(v ? [v] : []); search().then(() => { if (document.activeElement === document.body) $$("#quick button").find(b => b.dataset.quick === v)?.focus({preventScroll: true}); }); }
     else if (el.dataset.saved) { const s = savedList()[+el.dataset.saved]; if (s) location.hash = s.h; }
     else if (el.dataset.unsave) { const l = savedList(); l.splice(+el.dataset.unsave, 1); store(l); renderSaved(); }
@@ -717,9 +795,9 @@ function bind() {
     else if (el.dataset.topic !== undefined && el.dataset.topic !== "") { state.f.topic = new Set([el.dataset.topic]); setView("search", false); search(); }
     else if (el.dataset.copy) { copy(location.origin + location.pathname + "#doc=" + encodeURIComponent(el.dataset.copy), "הקישור הועתק"); }
     else if (el.dataset.cite) { copy(citation(byId.get(el.dataset.cite)), "הציטוט הועתק"); }
-    else if (el.dataset.view) { e.preventDefault(); closeDoc(); setView(el.dataset.view); }
+    else if (el.dataset.view) { e.preventDefault(); closeDoc(); state.answer = ""; setView(el.dataset.view); }
     else if (el.dataset.dt) setDocTab(el.dataset.dt);
-    else if (el.dataset.ask) { $("#q").value = el.dataset.ask; setMode("smart", false); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"}); }
+    else if (el.dataset.ask) { $("#q").value = el.dataset.ask; setMode("smart", false); if (state.view !== "search") setView("search", false); search(); $(".convo").scrollIntoView({behavior: reduce ? "auto" : "smooth"}); }
     else if (el.dataset.hist) { $("#q").value = el.dataset.hist; search({fromHistory: true}); }
     else if (el.dataset.dyk !== undefined) applyDyk(STATS.insights[+el.dataset.dyk]);
     else if (el.dataset.persp) { state.persp = el.dataset.persp; drawPerspective(); writeHash(); }
@@ -731,6 +809,15 @@ function bind() {
   });
   $("#doc-close").onclick = () => $("#doc").close();
   $("#save-search").onclick = toggleSaved;
+  let qt; $("#qa-q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(() => { state.answer = ""; renderAnswers(); }, 200); });
+  $("#qa-list").addEventListener("toggle", e => {
+    const d = e.target, id = d.dataset?.qa; if (!id) return;
+    const body = $("div", d); if (d.open && !body.childElementCount) body.innerHTML = answerBody(ANS.qa[ANS.by.get(id)]);
+    if (state.view !== "answers") return;
+    if (d.open && state.answer !== id) { state.answer = id; writeHash(); } else if (!d.open && state.answer === id) { state.answer = ""; writeHash(); }
+  }, true);
+  $("#checkup-form").addEventListener("change", e => { picked[+e.target.name.slice(2)] = +e.target.value; checkupResult(); });
+  $("#checkup-form").addEventListener("submit", e => e.preventDefault());
   $(".skip").addEventListener("click", e => { e.preventDefault(); $("#main").focus(); $("#main").scrollIntoView(); });
   let ft; $("#find-in").addEventListener("input", e => { clearTimeout(ft); ft = setTimeout(() => findInDoc(e.target.value.trim()), 200); });
   $("#find-in").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (docCur.marks.length) { docCur.i = (docCur.i + (e.shiftKey ? -1 : 1) + docCur.marks.length) % docCur.marks.length; showFind(); } } });

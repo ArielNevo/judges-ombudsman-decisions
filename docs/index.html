@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="js/release.js?v=16"></script>
+<script src="js/release.js?v=17"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>שאלו את הנציבות · מאגר ההחלטות וחוות הדעת של נציבות תלונות הציבור על שופטים</title>
 <meta name="description" content="כ־1,850 מסמכים ופרקים של נציבות תלונות הציבור על שופטים: תמציות החלטה, החלטות מלאות, חוות דעת, עמדות נציב, ספר ריכוז ההחלטות ו־22 הדוחות השנתיים. חיפוש חכם בשפה חופשית שרץ בדפדפן, סינון, מפות ותובנות. פרויקט של יחידת ה־CDO במשרד המשפטים.">
@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0b1230">
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן</a>
@@ -37,6 +37,7 @@
     </a>
     <nav class="nav" aria-label="ניווט ראשי">
       <button data-view="search" class="on">חיפוש</button>
+      <button data-view="answers">שאלות ותשובות</button>
       <button data-view="insights">מפות ותובנות</button>
       <button data-view="topics">נושאים</button>
       <button data-view="commission">על הנציבות</button>
@@ -157,6 +158,31 @@
   </div>
 </section>
 
+<!-- ======================= ANSWERS ======================= -->
+<section id="view-answers" class="view" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">שאלות ותשובות</span>
+      <h2>תשובות מוכנות, עם ציטוט ומקור</h2>
+      <p>שאלות שחוזרות אצל מי ששוקל להגיש תלונה ואצל מי שעוסק בכללי ההתנהגות של שופטים. לכל משפט בתשובה מצורף ציטוט, ולחיצה עליו פותחת את המסמך במקום המצוטט.</p>
+    </div>
+    <div class="qa-note" role="note"><b>לתשומת לבכם:</b> התשובות נכתבו מראש בסיוע מודל שפה, בדצמבר 2026, ונבדקו מול המסמכים בסיוע מודל. הנציבות לא בדקה ולא אישרה אותן. הן אינן ייעוץ משפטי, והנוסח המחייב הוא זה שבמסמכים ובחוק.</div>
+    <section class="checkup" id="checkup" aria-labelledby="checkup-title">
+      <div><span class="kicker">שאלון קצר</span><h3 id="checkup-title">האם הפנייה מתאימה לנציבות?</h3>
+        <p>חמש שאלות, לפי התנאים שבחוק נציב תלונות הציבור על שופטים. התשובות נשארות בדף הזה ואינן נשלחות או נשמרות.</p></div>
+      <form id="checkup-form"></form>
+      <div id="checkup-result" aria-live="polite"></div>
+    </section>
+    <div class="qa-tools">
+      <label for="qa-q" class="sr">חיפוש בשאלות</label>
+      <input type="search" id="qa-q" placeholder="חיפוש בשאלות" autocomplete="off">
+      <div class="quick" id="qa-for" role="group" aria-label="למי מיועדות התשובות"></div>
+    </div>
+    <p id="qa-count" class="muted small" aria-live="polite"></p>
+    <div id="qa-list"></div>
+  </div>
+</section>
+
 <!-- ======================= INSIGHTS ======================= -->
 <section id="view-insights" class="view" hidden>
   <div class="wrap">
@@ -248,6 +274,7 @@
     </ol>
 
     <h3 id="complain">איך מגישים תלונה</h3>
+    <p><button type="button" class="btn dark" data-checkup="1">שאלון קצר: האם הפנייה מתאימה לנציבות?</button></p>
     <p>תמצית המידע שבדף השירות הרשמי. לפני הגשה מומלץ לקרוא את <a href="https://www.gov.il/he/service/complaint_against_judge" target="_blank" rel="noopener">דף השירות המלא</a>; במקרה של סתירה גוברות הוראות הדין.</p>
     <div class="steps reveal">
       <article><span class="sn">1</span><h4>על מה אפשר להתלונן</h4><ul>
@@ -530,6 +557,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=16"></script>
+<script type="module" src="js/main.js?v=17"></script>
 </body>
 </html>

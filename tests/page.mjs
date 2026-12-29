@@ -83,16 +83,53 @@ const typed = async (w, h) => {       // Back, saved searches, one kind of docum
   say(kb && !await isOpen() && await p.evaluate(() => !!document.activeElement.closest("#list h3")), `${at} keyboard: a result opens, closes, and the focus returns to it (stops without a visible mark: ${seen})`);
   say(!errs.length, `${at} no script errors ${errs.join("|")}`); await c.close();
 };
+const answers = async (w, h) => {       // the prepared answers and the questionnaire
+  const {c, p, errs, out} = await open(w, h), at = `${w} answers:`, hash = () => p.evaluate(() => decodeURIComponent(location.hash)), side = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const list = () => p.evaluate(() => [...document.querySelectorAll("#list h3 a")].map(a => a.dataset.open || a.getAttribute("href")).join());
+  // offered under the results, and the results stay as they are
+  const Q = "תוך כמה זמן צריך להגיש תלונה על שופט"; await ask(p, Q); await p.waitForFunction(() => /ready/.test(document.querySelector("#model-state").className), null, {timeout: 90000}); await ask(p, Q);
+  await p.waitForSelector("#offer a", {timeout: 15000}).catch(() => {}); const with_ = await list();
+  say(await p.evaluate(() => { const o = document.querySelector("#offer"), n = document.querySelector(".near"); return !!o?.querySelector("a") && !!(n.compareDocumentPosition(o) & 4) && /לא אושרו בידי הנציבות/.test(o.textContent); }), `${at} a close question is offered, below the documents, and marked as not approved`);
+  const d = await open(w, h, false, x => x.route("**/data/answers.*", r => r.abort())); await ask(d.p, Q); await d.p.waitForFunction(() => /ready/.test(document.querySelector("#model-state").className), null, {timeout: 90000}); await ask(d.p, Q); await d.p.waitForTimeout(800);
+  say(await d.p.evaluate(() => [...document.querySelectorAll("#list h3 a")].map(a => a.dataset.open || a.getAttribute("href")).join()) === with_ && with_.length > 20 && !d.errs.length && !await d.p.$("#offer a"), `${at} the list is the same when the answers file is missing`); await d.c.close();
+  await p.click("#offer a"); await p.waitForTimeout(900); const id = (await hash()).match(/a=([a-d]-\d+)/)?.[1];
+  say(id && await p.evaluate(i => { const e = document.getElementById("qa-" + i), r = e.getBoundingClientRect(); return e.open && r.top >= document.querySelector("header").getBoundingClientRect().bottom && r.top < innerHeight * .5 && document.activeElement === e.querySelector("summary") && e.querySelectorAll("blockquote").length > 0; }, id) && await side() <= 0, `${at} it opens at its own address (${id}), in view, with quotes`);
+  // a quote opens the document at the quote
+  const quote = await p.evaluate(i => { const a = document.querySelector(`#qa-${i} blockquote a`); a.click(); return a.dataset.quote; }, id); await p.waitForFunction(() => document.querySelector("#doc").open && document.querySelector("#doc mark.cur"), null, {timeout: 30000}).catch(() => {}); await p.waitForTimeout(400);
+  const m = await p.evaluate(() => { const k = document.querySelector("#doc mark.cur"), r = k?.getBoundingClientRect(); return k && {t: k.textContent, ok: r.top >= 0 && r.top < innerHeight}; }), bare = t => (t || "").replace(/[^\p{L}\p{N}]/gu, "");
+  say(m?.ok && bare(m.t) === bare(quote), `${at} a quote opens the document at the quote`);
+  await p.goBack(); await p.waitForTimeout(700); say(!await p.evaluate(() => document.querySelector("#doc").open) && await p.evaluate(i => document.getElementById("qa-" + i).open, id), `${at} Back returns to the answer`);
+  await p.goBack(); await p.waitForTimeout(1200); say(await p.inputValue("#q") === Q && await list() === with_, `${at} Back again returns to the search`);
+  // an answer by its address, search among the questions, a copied link
+  await p.goto("about:blank"); await p.goto(url + "#view=answers&a=" + id); await p.waitForFunction(i => document.getElementById("qa-" + i)?.open, id, {timeout: 30000}).catch(() => {}); await p.waitForTimeout(400);
+  say(await p.evaluate(i => { const e = document.getElementById("qa-" + i); return e?.open && e.getBoundingClientRect().top < innerHeight * .5; }, id), `${at} a saved address opens the answer`);
+  await p.click(`#qa-${id} [data-copyanswer]`); await p.waitForTimeout(200); say((await p.evaluate(() => navigator.clipboard.readText())).endsWith("#view=answers&a=" + id), `${at} its link can be copied`);
+  const all = await p.evaluate(() => document.querySelectorAll(".qa").length); await p.fill("#qa-q", "פרוטוקול"); await p.waitForTimeout(500);
+  const some = await p.evaluate(() => [...document.querySelectorAll(".qa summary")].map(x => x.textContent)); say(all >= 60 && some.length > 1 && some.length < 20 && /פרוטוקול/.test(some[0]), `${at} search among ${all} questions: ${some.length} on the protocol`);
+  await p.click('#qa-for [data-qafor=staff]'); await p.waitForTimeout(300); say(await p.evaluate(() => { const b = document.querySelector("#qa-for [aria-pressed=true]"); return b.dataset.qafor === "staff" && +b.querySelector(".num").textContent === document.querySelectorAll(".qa").length; }), `${at} the filter shows as many as its number says`);
+  await p.fill("#qa-q", "צוללת גרעינית"); await p.waitForTimeout(500); say(/אין שאלה מוכנה/.test(await p.textContent("#qa-count")), `${at} no prepared question: the page says so`);
+  // the questionnaire
+  const pick = async l => { for (const [i, j] of l.entries()) await p.check(`#checkup-form input[name=ck${i}][value="${j}"]`); await p.waitForTimeout(250); return p.evaluate(() => [document.querySelector("#checkup-result .ck")?.className, document.querySelectorAll("#checkup-result blockquote").length, document.querySelector("#checkup-result a.btn")?.host]); };
+  await p.goto(url + "#view=commission"); await p.waitForTimeout(500); await p.click("[data-checkup]"); await p.waitForSelector("#checkup-form input", {timeout: 15000}); await p.waitForTimeout(500);
+  say(await p.evaluate(() => { const r = document.querySelector("#checkup").getBoundingClientRect(); return r.top >= document.querySelector("header").getBoundingClientRect().bottom && r.top < innerHeight * .6; }), `${at} the questionnaire opens from the page about the office`);
+  await p.check('#checkup-form input[name=ck0][value="0"]'); await p.waitForTimeout(200); say(/נשארו 4/.test(await p.textContent("#checkup-result")), `${at} no verdict before all is answered`);
+  const ok = await pick([0, 0, 0, 0, 0]), maybe = await pick([0, 2, 0, 0, 0]), no = await pick([0, 1, 0, 0, 0]);
+  say(ok[0] === "ck ok" && maybe[0] === "ck maybe" && no[0] === "ck no" && [ok, maybe, no].every(r => r[1] > 0 && r[2] === "www.gov.il"), `${at} questionnaire: fits, perhaps, does not fit, each with its quotes and the official form`);
+  say(await side() <= 0 && !/ck\d|=0/.test(await hash()) && await p.evaluate(() => !JSON.stringify({...localStorage}).includes("ck")), `${at} the choices are not kept and not in the address`);
+  await p.click("[data-ckreset]"); await p.waitForTimeout(200); say(await p.evaluate(() => !document.querySelector("#checkup-form input:checked") && !document.querySelector("#checkup-result").textContent.trim()), `${at} it can be started again`);
+  say(!errs.length && !out.size, `${at} no script errors, no outside hosts ${errs.join("|")} ${[...out].join()}`); await c.close();
+};
 const views = async (w, h, dark) => {
   const c = await b.newContext({viewport: {width: w, height: h}, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce", locale: "he-IL", bypassCSP: true});
-  for (const v of ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=insights&p=issues", "#view=insights&p=time", "#view=insights&p=heat", "#view=insights&p=flow", "accessibility.html", "!guide", "!drawer", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20", "#q=" + encodeURIComponent("טלפון") + "&mode=exact&doc=622-20"]) {
-    const p = await c.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message)); await p.goto(url + v.replace(/^!.*/, "")); await p.waitForTimeout(2200); if (v === "!guide") await p.click("#syntax-btn"); if (v === "!drawer") await p.click("#open-filters"); if (v[0] === "!") await p.waitForTimeout(700);
+  const todo = ["", "#q=" + encodeURIComponent("הקלטת דיון") + "&mode=exact", "#view=insights", "#view=insights&p=issues", "#view=insights&p=time", "#view=insights&p=heat", "#view=insights&p=flow", "#view=answers", "#view=answers&a=b-1", "!checkup", "accessibility.html", "!guide", "!drawer", "#view=topics", "#view=about", "#view=commission", "#view=quality", "#doc=622-20", "#q=" + encodeURIComponent("טלפון") + "&mode=exact&doc=622-20"];
+  const next = async () => { for (let v; (v = todo.shift()) !== undefined;) {            // four pages at a time
+    const p = await c.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message)); await p.goto(url + v.replace(/^!.*/, "")); await p.waitForTimeout(2200); if (v === "!guide") await p.click("#syntax-btn"); if (v === "!drawer") await p.click("#open-filters"); if (v === "!checkup") { await p.click('.nav [data-view=answers]'); await p.waitForSelector("#checkup-form input"); for (const i of [0, 1, 2, 3, 4]) await p.check(`#checkup-form input[name=ck${i}][value="${i === 1 ? 1 : 0}"]`); } if (v[0] === "!") await p.waitForTimeout(700);
     const side = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), r = await new Axe({page: p}).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     say(!r.violations.length && !errs.length && side <= 0, `${w}${dark ? " dark" : ""} ${v.slice(0, 16) || "home"} side ${side} ${errs.join("|")} ${r.violations.map(x => `${x.id}(${x.nodes.length}): ${x.nodes.slice(0, 2).map(n => n.target.join(" ") + " " + (n.any[0]?.message || "").slice(0, 110)).join(" ; ")}`).join(" || ")}`); await p.close();
-  }
-  await c.close();
+  } };
+  await Promise.all([1, 2, 3, 4].map(next)); await c.close();
 };
 const keepWorkers = p => p.addInitScript(() => { const W = window.Worker; window.__w = []; window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } }; });
 await Promise.all(axe ? [views(1280, 860, false), views(375, 800, false), views(1280, 860, true)]
-  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), typed(1280, 900), typed(375, 740)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
+  : [reported(1280, 908), reported(375, 740), broken("model blocked", p => p.route("**/vendor/**", r => r.abort())), broken("model stops", keepWorkers, true), race(), slow(), typed(1280, 900), typed(375, 740), answers(1280, 900), answers(375, 740)]).catch(e => { bad++; console.log("FAIL", e.message.slice(0, 600)); });
 await b.close(); console.log(bad ? `${bad} problems` : "all passed"); process.exit(bad ? 1 : 0);

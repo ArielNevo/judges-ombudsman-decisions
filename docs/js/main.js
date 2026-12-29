@@ -1,10 +1,10 @@
 /* שאלו את הנציבות · UI. Search runs in the browser: BM25 (engine.js) + a small local semantic model (semantic.js). */
-import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=20";
-import {Semantic, sentences} from "./semantic.js?v=20";
-import {smartSearch, passage} from "./rank.js?v=20";
-import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=20";
-import {renderOfficial} from "./official.js?v=20";
-const REL = "v=20";   // bump on each release (also in index.html, semantic.js and the import URLs)
+import {Engine, tokenize, hlRegex, LETTER, reEsc, normalize} from "./engine.js?v=21";
+import {Semantic, sentences} from "./semantic.js?v=21";
+import {smartSearch, passage} from "./rank.js?v=21";
+import {PERSPECTIVES, draw, JUST, TERM_COLORS} from "./charts.js?v=21";
+import {renderOfficial} from "./official.js?v=21";
+const REL = "v=21";   // bump on each release (also in index.html, semantic.js and the import URLs)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -566,7 +566,8 @@ async function renderQuality() {
       <li><b>דוחות ישנים:</b> הדוחות של 2004–2013 נכתבו בגופן עברי ישן שהטקסט שלו נשמר כתווים לטיניים. הטקסט פוענח מחדש, אבל ייתכנו שיבושים נקודתיים, בעיקר בטבלאות.</li>
     </ul>
     <h3>יומן עדכונים</h3>
-    <ul class="small"><li><b>דצמבר 2026 · גרסה 9:</b> ההורדה הראשונה של החיפוש החכם קטנה יותר, ומי שכבר הוריד את הטקסטים ואת נתוני המשמעות לא יוריד אותם שוב בכל עדכון של האתר. מן המודל הוסרו חלקי מילים בכתבים כמו סינית ויוונית. ב־2,167 טקסטים שנבדקו המודל נתן בדיוק אותן תוצאות.</li>
+    <ul class="small"><li><b>דצמבר 2026 · גרסה 10:</b> תוקנה התוצאה הרשומה בחמש החלטות (1032/26, 1066/26, 750/26, 747/24, 305/25), אחרי קריאה מחדש של הטקסט. כולן הסתיימו בהערה של הנציב, והן מסומנות עכשיו "מוצתה בהערה". הנתונים הסטטיסטיים והסרטון עודכנו בהתאם.</li>
+    <li><b>דצמבר 2026 · גרסה 9:</b> ההורדה הראשונה של החיפוש החכם קטנה יותר, ומי שכבר הוריד את הטקסטים ואת נתוני המשמעות לא יוריד אותם שוב בכל עדכון של האתר. מן המודל הוסרו חלקי מילים בכתבים כמו סינית ויוונית. ב־2,167 טקסטים שנבדקו המודל נתן בדיוק אותן תוצאות.</li>
       <li><b>דצמבר 2026 · גרסה 8:</b> לשונית "מחקר": עמוד לכל אחד מ־40 חוקים, תקנות וכללים, עם המסמכים שמזכירים אותו והסעיפים שהם מצטטים; השוואה בין שניים או שלושה מסמכים; וטבלה שבוחרים את שורותיה ועמודותיה ומורידים ל־Excel. הכלים אינם משנים את החיפוש.</li>
       <li><b>דצמבר 2026 · גרסה 7:</b> לשונית "שאלות ותשובות": 96 תשובות שנכתבו מראש, לכל משפט ציטוט שפותח את המסמך במקום המצוטט; שאלון קצר "האם הפנייה מתאימה לנציבות?". כשיש שאלה מוכנה בנושא קרוב לחיפוש, היא מוצעת מתחת למסמכים. התשובות אינן חלק מהחיפוש, וסדר התוצאות לא השתנה.</li>
       <li><b>דצמבר 2026 · גרסה 6:</b> כפתור "חזרה" סוגר מסמך פתוח ומחזיר לחיפוש הקודם; אפשר לשמור חיפושים במכשיר; סינון לפי סוג מסמך בלחיצה אחת, וסינון בחיפוש החכם מביא יותר מסמכים מהסוג שנבחר; תיקוני נגישות והצהרת נגישות; הגופנים נטענים מהאתר עצמו. סדר התוצאות לא השתנה.</li>

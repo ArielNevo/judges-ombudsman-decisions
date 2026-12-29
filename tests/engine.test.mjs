@@ -74,3 +74,8 @@ test("links to report chapters that moved still open", () => {
 test("retirement does not bring מפורש", () => {
   const f = ENG.runLoose("שפרש", OPT).hl.forms[0].forms.map(x => x[0]); assert.ok(f.includes("פרישתו") && !f.some(w => /מפורש/.test(w)), f.join(" "));
 });
+test("decisions that end with a remark are labelled so, also when the word מוצדקת is about something else", () => {
+  for (const id of ["1032-26", "1066-26-000", "750-26-000", "747-24-000", "305-25-000"]) assert.equal(D.find(d => d.id === id).outcome, "מוצתה בהערה", id);
+  const s = JSON.parse(fs.readFileSync(new URL("../docs/data/stats.json", import.meta.url)));
+  for (const [o, n] of s.by_outcome) if (n > 20) assert.equal(D.filter(d => d.outcome === o).length, n, o);      // the figures and the list agree
+});

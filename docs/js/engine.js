@@ -2,7 +2,7 @@
    Hebrew morphology without a dictionary: prefix clusters (ו/ה/ב/ל/מ/ש/כ), inflection suffixes and derived
    forms (הומור → ההומור, בהומור, הומוריסטי), "=word" for one exact form only; exact phrases, OR / NOT,
    wildcard, fuzzy. Every query term reports the forms it matched (hl.forms), so the UI can show them. */
-import {SYNONYMS, PHRASES} from "./lexicon.js?v=23";
+import {SYNONYMS, PHRASES} from "./lexicon.js?v=24";
 export const PREFIXES = ["וכש","וש","וה","וב","ול","ומ","וכ","שה","שב","של","שמ","מה","בה","לה","כש","כה","ו","ה","ב","ל","מ","ש","כ"];
 const STOP = new Set("של על את עם אל אם כי לא גם או אך רק זה זו זאת הוא היא הם הן כל כמו בין לפי אשר היה היתה יש אין כך כן עוד מה מי איך האם למה".split(" "));
 const TOKEN_RE = /[א-תa-z0-9]+(?:["'][א-ת]+)?/g;

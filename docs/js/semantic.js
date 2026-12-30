@@ -1,7 +1,7 @@
 /* Semantic search in the browser: a trimmed, int8 multilingual-e5-small stored in this repo (docs/models),
    run with transformers.js and onnxruntime-web (WASM), both served from this site (docs/vendor), in a thread of their own
    (sem-worker.js). No server, no API key, no per-query cost, and nothing to load from another site. */
-const REL = "v=23";   // bump on each release (also in index.html and the import URLs)
+const REL = "v=24";   // bump on each release (also in index.html and the import URLs)
 const MODEL = "e5-small-he-2";
 const BIG = {"passages.col.i8": "h=8a91fb2c"};   // by content, not by release: a browser that has the file keeps it (scripts/bump_release.py)
 
